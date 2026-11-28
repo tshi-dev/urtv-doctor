@@ -787,7 +787,6 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(ui.compact ? 14 : 26)));
 
         String primaryTip = null;
-        boolean rejoin = false;
         for (Map.Entry<String, String> e : st.entrySet()) {
             String cls = e.getKey(), s = e.getValue();
             if (!Classes.PROBLEM.equals(s) && !Classes.FIXED.equals(s)) continue;
@@ -795,10 +794,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             if (Classes.FIXED.equals(s)) under = Classes.FIXED_LINE;
             for (String t : tips) {
                 if (!cls.equals(classOfTip(t))) continue;
-                if ("wifi_rejoin".equals(t)) {
-                    under = WIZARD_WHY;
-                    rejoin = true;
-                } else under = actionOf(t) != null ? Tips.arShort(t) : Tips.ar(t);
+                under = "wifi_rejoin".equals(t) ? WIZARD_WHY + "\n" + Tips.arShort(t) : Tips.arShort(t);
                 if (primaryTip == null && actionOf(t) != null) primaryTip = t;
                 break;
             }
@@ -807,14 +803,6 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         int unknown = 0;
         for (String s : st.values()) if (Classes.UNKNOWN.equals(s)) unknown++;
         if (ok > 0) main.addView(ui.readRow(Classes.okLine(ok), null, Ui.OK, null), ui.lp(Ui.MATCH, Ui.WRAP, 12));
-        if (rejoin) {
-            TextView h = ui.text(Tips.arShort("wifi_rejoin").split("،")[0] + ":", 28, Ui.FG, true);
-            h.setPadding(0, ui.px(10), 0, 0);
-            main.addView(h);
-            main.addView(ui.line(Digits.of("1") + ". افتح إعدادات الواي فاي"));
-            main.addView(ui.line(Digits.of("2") + ". انسَ الشبكة"));
-            main.addView(ui.line(Digits.of("3") + ". اتصل فيها مرة ثانية"));
-        }
         if (unknown > 0) main.addView(ui.text(unknown == 1 ? "وشي واحد ما قدرنا نفحصه في هذا التلفزيون." : "و" + Digits.of(unknown) + " أشياء ما قدرنا نفحصها في هذا التلفزيون.", 26, Ui.FAINT, false));
 
         LinearLayout side = ui.column();

@@ -41,7 +41,7 @@
    "ar": "شغّل «الوضع الخفيف»: الإعدادات ← حول والتحديث ← الوضع الخفيف",
    "en": "Turn on light mode: settings, about and update, light mode",
    "when": "S1 WARN with UrTV",
-   "ar_short": "شغّل «الوضع الخفيف»"
+   "ar_short": "شغّل «الوضع الخفيف» من «حول والتحديث» في الإعدادات"
   },
   {
    "id": "restart",

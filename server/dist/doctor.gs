@@ -3595,7 +3595,7 @@ var CONTRACT = {
   },
   {
    "ar": "شغّل «الوضع الخفيف»: الإعدادات ← حول والتحديث ← الوضع الخفيف",
-   "ar_short": "شغّل «الوضع الخفيف»",
+   "ar_short": "شغّل «الوضع الخفيف» من «حول والتحديث» في الإعدادات",
    "en": "Turn on light mode: settings, about and update, light mode",
    "id": "lite_on",
    "when": "S1 WARN with UrTV"
