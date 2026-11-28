@@ -535,7 +535,7 @@ var CONTRACT = {
   ]
  },
  "probes": {
-  "budget_s": 60,
+  "budget_s": 20,
   "max_per_round": 3,
   "max_rounds": 3,
   "probes": [
@@ -3359,14 +3359,14 @@ var CONTRACT = {
  "tips": [
   {
    "ar": "الواي فاي ضعيف عند التلفزيون: قرّب الراوتر، أو وصّل سلك إنترنت",
-   "ar_short": "الواي فاي ضعيف عند التلفزيون: قرّب الراوتر، أو وصّل سلك إنترنت",
+   "ar_short": "الواي فاي ضعيف عند التلفزيون\nقرّب الراوتر، أو وصّل سلك إنترنت",
    "en": "The Wi-Fi is weak at the TV: move the router closer, or plug in a network cable",
    "id": "wifi_weak",
    "when": "N1 WARN/FAIL"
   },
   {
    "ar": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
-   "ar_short": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
+   "ar_short": "الشبكة تطلب تسجيل دخول\nسجّل فيها من المتصفح، ثم افحص مرة ثانية",
    "en": "The network asks you to sign in: sign in from the browser, then check again",
    "id": "captive",
    "when": "N2 FAIL"
@@ -3380,7 +3380,7 @@ var CONTRACT = {
   },
   {
    "ar": "المساحة شبه خلصت: احذف تطبيقات ما تستخدمها من إعدادات التلفزيون ← التطبيقات",
-   "ar_short": "المساحة شبه خلصت: احذف تطبيقات ما تستخدمها",
+   "ar_short": "المساحة شبه خلصت\nاحذف تطبيقات ما تستخدمها",
    "en": "Storage is almost full: remove apps you don't use from the TV's settings, apps",
    "id": "storage",
    "when": "S4 WARN/FAIL"
@@ -3394,14 +3394,14 @@ var CONTRACT = {
   },
   {
    "ar": "شغّل «الوضع الخفيف»: الإعدادات ← حول والتحديث ← الوضع الخفيف",
-   "ar_short": "شغّل «الوضع الخفيف» من «حول والتحديث» في الإعدادات",
+   "ar_short": "شغّل «الوضع الخفيف»\nمن «حول والتحديث» في الإعدادات",
    "en": "Turn on light mode: settings, about and update, light mode",
    "id": "lite_on",
    "when": "S1 WARN with UrTV"
   },
   {
    "ar": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
-   "ar_short": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
+   "ar_short": "طفّ التلفزيون من الفيش دقيقة\nثم شغّله وافحص مرة ثانية",
    "en": "Unplug the TV for a minute, plug it back in and check again",
    "id": "restart",
    "when": "S5, C1"
@@ -3429,7 +3429,7 @@ var CONTRACT = {
   },
   {
    "ar": "إذا تعرف كلمة سر الواي فاي: من إعدادات التلفزيون انسَ الشبكة واتصل فيها مرة ثانية",
-   "ar_short": "إذا تعرف كلمة سر الواي فاي، انسَ الشبكة واتصل فيها مرة ثانية",
+   "ar_short": "إذا تعرف كلمة سر الواي فاي\nانسَ الشبكة واتصل فيها مرة ثانية",
    "en": "If you know the Wi-Fi password: in the TV's settings forget the network and join it again",
    "id": "wifi_rejoin",
    "when": "home_cause wizard_owns_home"

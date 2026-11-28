@@ -2,7 +2,7 @@
  "_note": "The investigation probes (owner addition 1). Each is code in the app (sa.urtv.doctor.probe) with this fixed id. The server only picks an id and parameters from these allow-lists. Every probe only reads. A test keeps this file and ProbeCatalog equal, and fails if a probe can write or reach outside its list.",
  "max_rounds": 3,
  "max_per_round": 3,
- "budget_s": 60,
+ "budget_s": 20,
  "probes": [
   {
    "id": "recheck",

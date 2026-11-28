@@ -17,11 +17,11 @@ payload is kept): size (32 KB), `ACCEPT_SCHEMAS`, the schema, `MIN_DOCTOR_BUILD`
 Answer:
 
 ```json
-{"ok": true, "code": "D-7K3Q-X9AB", "cause": "wizard_owns_home", "tips": ["wifi_rejoin"],
+{"ok": true, "code": "D-7K3Q-X9AB", "tips": ["wifi_rejoin"],
  "fixes": {"home": "4.4.1"}, "analyse": false}
 ```
 
-`cause`, `tips` and `fixes` come from the server rules (`known.json`: `match` patterns and `fixed_in`). `analyse` is true when a
+`tips` and `fixes` come from the server rules (`known.json`: `match` patterns and `fixed_in`). `analyse` is true when a
 FAIL is left that no rule explains (or the HOME cause is unknown) and the analysis is on.
 
 ## op=analyse: the investigation loop
@@ -39,8 +39,12 @@ The server asks the model (`claude-haiku-5-5`, structured output) with the repor
 or
 
 ```json
-{"ok": true, "status": "done", "cause": "clock_off", "tips": ["clock_auto"], "confidence": "medium"}
+{"ok": true, "status": "done", "tips": ["clock_auto"]}
 ```
+
+Only catalogue tip ids reach the TV (at most 3; none for a low-confidence verdict): the cause and the confidence stay in the
+sheet. The app keeps only ids it ships words for (`core/Fixes`) and shows them on the «الحل لتلفزيونك» card in those words; it
+never shows network text, not even a number. If no answer comes within 20 s, the generic tips stand alone.
 
 On `probe`, the app checks every probe against its own allow-lists (`Probes.validateRound`); if any is outside them it sends
 `{"op":"analyse",…,"round":1,"stop":"refused"}`. Otherwise it shows «نفحص أكثر…», runs them (each only reads) and sends
@@ -51,7 +55,7 @@ On `probe`, the app checks every probe against its own allow-lists (`Probes.vali
 ```
 
 The server accepts only answers to what it asked, cleans every value to machine tokens, and asks the model again. At most 3 probe
-rounds (the 4th call can only give a verdict), at most 3 probes a round, 60 s in all on the TV. Any failure (no key, the daily cap
+rounds (the 4th call can only give a verdict), at most 3 probes a round, 20 s in all on the TV. Any failure (no key, the daily cap
 `AI_DAILY_USD`, 3 analyses per install in 6 h, an HTTP error, a refusal, an output outside the lists) ends the loop with the server
 rules' answer. The verdict, its source, the rounds, the whole trail and the cost are written to the report's row.
 

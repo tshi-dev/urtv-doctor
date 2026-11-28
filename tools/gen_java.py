@@ -74,7 +74,7 @@ def load(name):
 
 
 def jstr(s):
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
 def arr(items, indent="        "):

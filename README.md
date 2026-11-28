@@ -37,7 +37,7 @@ allow-list (`contract/probes.json`):
 | `time_start` | times one of our own apps' start | our 3 apps |
 | `host` | DNS time and an HTTPS HEAD, no body | 20 hosts |
 
-The server checks every id and value; the app checks them again before running anything. Up to 3 rounds and 60 s, «نفحص أكثر…» on
+The server checks every id and value; the app checks them again before running anything. Up to 3 rounds and 20 s, «نفحص أكثر…» on
 screen. The final verdict is a `known.json` cause id or `unknown`; the person only ever sees our own tip words. The whole trail
 (asks, cleaned results, verdict, cost) is written to the report's row for triage, so we learn the fix per model.
 `ProbeSafetyTest` fails if a probe can write, or reach outside its allow-list.

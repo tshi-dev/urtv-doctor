@@ -6,7 +6,7 @@ package sa.urtv.doctor.probe;
 final class ProbeLists {
     private ProbeLists() { }
 
-    static final int MAX_ROUNDS = 3, MAX_PER_ROUND = 3, BUDGET_S = 60;
+    static final int MAX_ROUNDS = 3, MAX_PER_ROUND = 3, BUDGET_S = 20;
 
     static final String[] IDS = {
         "recheck", "pkg_state", "resolve_intent", "setting", "time_key", "time_start", "host"

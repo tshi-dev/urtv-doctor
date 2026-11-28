@@ -31,6 +31,7 @@ import sa.urtv.doctor.core.Check;
 import sa.urtv.doctor.core.Classes;
 import sa.urtv.doctor.core.Codes;
 import sa.urtv.doctor.core.Digits;
+import sa.urtv.doctor.core.Fixes;
 import sa.urtv.doctor.core.Json;
 import sa.urtv.doctor.core.Report;
 import sa.urtv.doctor.core.Rules;
@@ -57,6 +58,9 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     Map<String, Object> report, reply, analysis;
     String sendState = "none";   // none, sending, sent, failed
     String analysisState = "none";   // none, probing, done, later
+    /** how long the person waits for «الحل لتلفزيونك» before the generic tips stand alone (the owner's 20 s) */
+    static final long ANALYSIS_WAIT_MS = sa.urtv.doctor.probe.Probes.BUDGET_MS;
+    private int analysisRun;
     private int probeRound;
     String recheckLine;
     private final List<Object> trail = new ArrayList<>();
@@ -653,7 +657,15 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     private void startAnalysis() {
         if (reply == null || !Boolean.TRUE.equals(reply.get("analyse"))) return;
         analysisState = "probing";
+        final int run = ++analysisRun;
         if ("results".equals(screen)) showResults();
+        h.postDelayed(() -> {
+            if (run != analysisRun || !"probing".equals(analysisState)) return;
+            analysisRun++;   // a late answer is not shown in this run (it waits for «آخر نتيجة»)
+            analysisState = "later";
+            Config.log("analysis wait over");
+            if ("results".equals(screen)) showResults();
+        }, ANALYSIS_WAIT_MS);
         final Map<String, Object> rep = report;
         new Thread(() -> {
             AndroidDevice dev = new AndroidDevice(runner, this);
@@ -662,18 +674,19 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
                 if ("results".equals(screen)) showResults();
             }), trail);
             h.post(() -> {
+                Config.log("analysis " + Json.write(a));
+                if (run != analysisRun) return;
                 analysis = a;
                 analysisState = "done".equals(a.get("status")) ? "done" : "later";
-                Config.log("analysis " + Json.write(a));
                 if ("results".equals(screen)) showResults();
             });
         }, "doctor-analyse").start();
     }
 
-    /** the tips to show: the local rules', the server rules' and the analysis', only ids we know, each once */
+    /** the generic tips under the rows: the local rules' and the server rules', only ids we know, each once */
     List<String> tips() {
         Set<String> t = new LinkedHashSet<>(Rules.localTips(checks, (String) report.get("home_cause"), runner.urtv(), Config.WIFI_REJOIN_APPROVED));
-        for (Map<String, Object> src : new Map[] {reply, analysis}) {
+        for (Map<String, Object> src : new Map[] {reply}) {
             List<Object> l = src == null ? null : Json.arr(src.get("tips"));
             if (l != null) for (Object o : l) if (o instanceof String && Tips.ar((String) o) != null) t.add((String) o);
         }
@@ -761,10 +774,13 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         String state = stateLine();
         if (state != null) main.addView(ui.text(state, 28, "probing".equals(analysisState) ? Ui.GOLD : Ui.DIM, false));
         if (recheckLine != null) main.addView(ui.text(recheckLine, 28, Ui.OK, false));
+        List<String> found = Fixes.pick(analysis, (String) report.get("home_cause"), Config.WIFI_REJOIN_APPROVED);
+        if (!found.isEmpty()) main.addView(fixCard(found), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 12 : 20));
         View spacer = new View(this);
         main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(ui.compact ? 14 : 26)));
 
         String primaryTip = null;
+        for (String f : found) if (primaryTip == null && actionOf(f) != null) primaryTip = f;
         for (Map.Entry<String, String> e : st.entrySet()) {
             String cls = e.getKey(), s = e.getValue();
             if (!Classes.PROBLEM.equals(s) && !Classes.FIXED.equals(s)) continue;
@@ -798,13 +814,27 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         primary.requestFocus();
     }
 
+    /** «الحل لتلفزيونك»: the analysis's answer in the app's own catalogue words only (core/Fixes); never network text */
+    private LinearLayout fixCard(List<String> fixes) {
+        LinearLayout card = ui.column();
+        card.setPadding(ui.px(32), ui.px(ui.compact ? 14 : 22), ui.px(32), ui.px(ui.compact ? 14 : 22));
+        card.setBackground(Ui.round(Ui.ROW, ui.px(Ui.RADIUS)));
+        card.addView(ui.text("الحل لتلفزيونك", 32, Ui.GOLD, true));
+        for (String line : Fixes.lines(fixes)) {
+            TextView t = ui.text(line, 28, Ui.FG, false);
+            t.setPadding(0, ui.px(8), 0, 0);
+            card.addView(t);
+        }
+        card.setFocusable(true);
+        return card;
+    }
+
     /** the state said once, at the top */
     String stateLine() {
         if ("probing".equals(analysisState)) return "نفحص أكثر…";
         if ("sending".equals(sendState)) return "نرسل التقرير…";
         if ("failed".equals(sendState)) return "ما قدرنا نرسل التقرير.";
         if ("sent".equals(sendState)) {
-            if (analysis != null && "unknown".equals(analysis.get("cause"))) return "وصلنا تقريرك، وما نعرف السبب للحين.";
             return "وصلنا تقريرك.";
         }
         return null;

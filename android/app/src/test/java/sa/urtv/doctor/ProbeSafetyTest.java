@@ -241,7 +241,7 @@ public class ProbeSafetyTest {
         assertEquals(ids, new ArrayList<>(Probes.catalog().keySet()));
         assertEquals(3, Probes.MAX_ROUNDS);
         assertEquals(3, Probes.MAX_PER_ROUND);
-        assertEquals(60_000L, Probes.BUDGET_MS);
+        assertEquals(20_000L, Probes.BUDGET_MS);
     }
 
     @SuppressWarnings("unchecked")

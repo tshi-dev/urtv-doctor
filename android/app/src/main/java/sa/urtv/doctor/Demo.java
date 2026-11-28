@@ -51,7 +51,7 @@ final class Demo {
     }
 
     static void show(MainActivity a, String screen) {
-        boolean any = !"results-ok".equals(screen), one = "results-one".equals(screen);
+        boolean any = !"results-ok".equals(screen), one = "results-one".equals(screen) || "solution".equals(screen);
         a.runner = new Runner(a, a, false);
         a.checks = problems(any, one);
         a.report = report(any && !one);
@@ -69,6 +69,11 @@ final class Demo {
             case "sent": a.showSent(); break;
             case "phone": a.showPhone(); break;
             case "probing": a.analysisState = "probing"; a.showResults(); break;
+            case "solution":
+                a.analysis = m("ok", true, "status", "done", "tips", new ArrayList<Object>(java.util.Arrays.asList("clock_auto", "restart")));
+                a.analysisState = "done";
+                a.showResults();
+                break;
             default: a.showResults(); break;
         }
     }

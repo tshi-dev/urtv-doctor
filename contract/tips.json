@@ -1,19 +1,19 @@
 {
- "_note": "The vetted safe tips (PLAN.md 7.1). The only words the person ever sees under «الحل المقترح». Changed by a person, never by the analysis. ar_short: the words beside a button that opens the right screen (no menu path before the action).",
+ "_note": "The vetted safe tips (PLAN.md 7.1). The only words the person ever sees under «الحل المقترح». Changed by a person, never by the analysis. ar_short: the words beside a button that opens the right screen (no menu path before the action). ar_short is also the analysis card's words («الحل لتلفزيونك»): at most 8 words a line, lines split by a newline.",
  "tips": [
   {
    "id": "wifi_weak",
    "ar": "الواي فاي ضعيف عند التلفزيون: قرّب الراوتر، أو وصّل سلك إنترنت",
    "en": "The Wi-Fi is weak at the TV: move the router closer, or plug in a network cable",
    "when": "N1 WARN/FAIL",
-   "ar_short": "الواي فاي ضعيف عند التلفزيون: قرّب الراوتر، أو وصّل سلك إنترنت"
+   "ar_short": "الواي فاي ضعيف عند التلفزيون\nقرّب الراوتر، أو وصّل سلك إنترنت"
   },
   {
    "id": "captive",
    "ar": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
    "en": "The network asks you to sign in: sign in from the browser, then check again",
    "when": "N2 FAIL",
-   "ar_short": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية"
+   "ar_short": "الشبكة تطلب تسجيل دخول\nسجّل فيها من المتصفح، ثم افحص مرة ثانية"
   },
   {
    "id": "clock_auto",
@@ -27,7 +27,7 @@
    "ar": "المساحة شبه خلصت: احذف تطبيقات ما تستخدمها من إعدادات التلفزيون ← التطبيقات",
    "en": "Storage is almost full: remove apps you don't use from the TV's settings, apps",
    "when": "S4 WARN/FAIL",
-   "ar_short": "المساحة شبه خلصت: احذف تطبيقات ما تستخدمها"
+   "ar_short": "المساحة شبه خلصت\nاحذف تطبيقات ما تستخدمها"
   },
   {
    "id": "update",
@@ -41,14 +41,14 @@
    "ar": "شغّل «الوضع الخفيف»: الإعدادات ← حول والتحديث ← الوضع الخفيف",
    "en": "Turn on light mode: settings, about and update, light mode",
    "when": "S1 WARN with UrTV",
-   "ar_short": "شغّل «الوضع الخفيف» من «حول والتحديث» في الإعدادات"
+   "ar_short": "شغّل «الوضع الخفيف»\nمن «حول والتحديث» في الإعدادات"
   },
   {
    "id": "restart",
    "ar": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
    "en": "Unplug the TV for a minute, plug it back in and check again",
    "when": "S5, C1",
-   "ar_short": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية"
+   "ar_short": "طفّ التلفزيون من الفيش دقيقة\nثم شغّله وافحص مرة ثانية"
   },
   {
    "id": "remote_pair",
@@ -76,7 +76,7 @@
    "ar": "إذا تعرف كلمة سر الواي فاي: من إعدادات التلفزيون انسَ الشبكة واتصل فيها مرة ثانية",
    "en": "If you know the Wi-Fi password: in the TV's settings forget the network and join it again",
    "when": "home_cause wizard_owns_home",
-   "ar_short": "إذا تعرف كلمة سر الواي فاي، انسَ الشبكة واتصل فيها مرة ثانية"
+   "ar_short": "إذا تعرف كلمة سر الواي فاي\nانسَ الشبكة واتصل فيها مرة ثانية"
   }
  ]
 }

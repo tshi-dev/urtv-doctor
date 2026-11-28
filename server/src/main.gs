@@ -61,7 +61,8 @@ function opReport_(req, size) {
   writeReport_(r, rules);
   cachePutJson_('rep_' + r.hash, r);
   var analyse = !rules.explained && modelOn_();
-  return { ok: true, code: shortCode_(r.hash), cause: rules.cause, tips: rules.tips, fixes: rules.fixes, analyse: analyse };
+  // to the TV: ids only (tip ids from the catalogue, fix ids); the cause stays in the sheet
+  return { ok: true, code: shortCode_(r.hash), tips: rules.tips, fixes: rules.fixes, analyse: analyse };
 }
 
 function modelOn_() { return prop_('ANALYSIS', 'on') !== 'off' && !!prop_('ANTHROPIC_API_KEY', ''); }
@@ -137,7 +138,8 @@ function rulesVerdict_(rules, source) {
 }
 
 function finish_(hash, key, s, verdict, rounds, trail, usd) {
-  var answer = { ok: true, status: 'done', cause: verdict.cause, tips: verdict.tips, confidence: verdict.confidence };
+  // to the TV: only catalogue tip ids, which the app turns into its own words; cause and confidence stay in the sheet
+  var answer = { ok: true, status: 'done', tips: tipsOnly_(verdict.tips) };
   writeVerdict_(hash, verdict, rounds, trail, usd || 0);
   cachePutJson_('verdict_' + hash, answer);
   if (s) {
@@ -155,7 +157,14 @@ function opAnalysis_(req) {
   if (c) return c;
   var v = verdictByHash_(req.hash);
   if (!v) return { ok: true, status: 'later' };
-  return { ok: true, status: 'done', cause: v.cause, tips: v.tips, confidence: v.confidence };
+  return { ok: true, status: 'done', tips: tipsOnly_(v.tips) };
+}
+
+// the only thing from an analysis that reaches the TV: known tip ids, each once, at most three
+function tipsOnly_(tips) {
+  return (Array.isArray(tips) ? tips : []).filter(function (t, i, a) {
+    return typeof t === 'string' && tipIds_().indexOf(t) >= 0 && a.indexOf(t) === i;
+  }).slice(0, 3);
 }
 
 // ------------------------------------------------------------ the owner's check, run from the editor (doctorSelfTest)
