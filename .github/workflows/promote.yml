@@ -1,0 +1,42 @@
+name: promote
+
+# Copies the doctor-beta build, byte for byte, to doctor-latest (no rebuild: the same APK, the same sha256).
+# Run by hand with the version that doctor-beta must hold (its version.txt), so a newer beta is never promoted by mistake.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: the doctor-beta version to promote (version.txt), e.g. 1.0.0.1005
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WANT: ${{ inputs.version }}
+    steps:
+      - name: take the doctor-beta files
+        run: |
+          gh release download doctor-beta -R "$GITHUB_REPOSITORY" -p urtv-doctor.apk -p version.txt -D out
+          got=$(tr -d ' \n' < out/version.txt)
+          if [ "$got" != "$WANT" ]; then echo "::error::doctor-beta holds $got, not $WANT"; exit 1; fi
+          echo "sha=$(sha256sum out/urtv-doctor.apk | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "target=$(gh release view doctor-beta -R "$GITHUB_REPOSITORY" --json targetCommitish -q .targetCommitish)" >> "$GITHUB_ENV"
+      - name: publish them on doctor-latest
+        run: |
+          notes="فحص تلفزيونك $WANT, promoted unchanged from doctor-beta. APK sha256 $sha."
+          if ! gh release view doctor-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create doctor-latest -R "$GITHUB_REPOSITORY" --target "$target" --title doctor-latest --notes "$notes" --latest=false
+          else
+            gh release edit doctor-latest -R "$GITHUB_REPOSITORY" --notes "$notes"
+          fi
+          gh release upload doctor-latest -R "$GITHUB_REPOSITORY" out/urtv-doctor.apk out/version.txt --clobber
+          echo "doctor-latest = $WANT, sha256 $sha" | tee -a "$GITHUB_STEP_SUMMARY"

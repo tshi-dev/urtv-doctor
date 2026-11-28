@@ -50,7 +50,7 @@ screen. The final verdict is a `known.json` cause id or `unknown`; the person on
 | `contract/` | shared by the app and the server: the report schema, allow-lists, tips, probes, known causes, classes, fixtures |
 | `server/` | the Apps Script endpoint (`src/*.gs`) and its Node tests with a mock of the Messages API |
 | `docs/` | [PRIVACY](docs/PRIVACY.md), [SETUP](docs/SETUP.md) for the owner, [PROTOCOL](docs/PROTOCOL.md), the phone share page |
-| `tools/` | generators (`gen_java.py`, `gen_server.py`), `weekly_input.py`, the emulator driver, `jvm_test.sh` |
+| `tools/` | generators (`gen_java.py`, `gen_server.py`), `weekly_input.py`, `endpoint_check.js` (the deployed endpoint's check, run by `endpoint-check.yml`), the emulator driver, `jvm_test.sh` |
 | `.github/workflows/` | `ci` (every push), `emulator` (TV images 21, 26, 29, 34, key test over adb), `release` (tags) |
 
 ## Building and testing

@@ -1,0 +1,43 @@
+name: endpoint-check
+
+# The owner's end-to-end check of the deployed Apps Script endpoint (the endpoint field of urtv-data's release/doctor.json):
+# GET answers {"ok":true,"service":"urtv-doctor"}, and ONE made-up report marked as a test (tools/endpoint_check.js) reaches the
+# «doctor» tab and comes back with its code. All PASS, so no analysis and no model call. Run by hand only.
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: the build number the endpoint must accept (for MIN_DOCTOR_BUILD)
+        default: "1005"
+      cert:
+        description: the signer's certificate SHA-256 the endpoint must accept (for DOCTOR_CERT)
+        default: 09f11830c1c83e294b713f462b9588f1b67b8d706f421632a3b250b4cabff010
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: the endpoint
+        run: |
+          e=$(curl -fsS https://raw.githubusercontent.com/tshi-dev/urtv-data/data/release/doctor.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).endpoint||""))')
+          echo "$e" | grep -Eq '^https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec$' || { echo "::error::no valid endpoint in release/doctor.json"; exit 1; }
+          echo "E=$e" >> "$GITHUB_ENV"
+      - name: GET
+        run: |
+          got=$(curl -fsSL -m 60 "$E")
+          echo "GET: $got"
+          echo "$got" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const o=JSON.parse(s);if(!(o.ok===true&&o.service==="urtv-doctor"))process.exit(1)})'
+      - name: one test report
+        run: |
+          node tools/endpoint_check.js "${{ inputs.build }}" "${{ inputs.cert }}" > body.json
+          got=$(curl -fsSL -m 90 -H 'Content-Type: application/json' --data-binary @body.json "$E")
+          echo "POST op=report: $got"
+          echo "$got" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const o=JSON.parse(s);if(!(o.ok===true&&/^D-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(o.code)))process.exit(1)})'
+          echo "The test row: install 0000000000000000000000TEST, maker TEST, model endpoint-check. Delete it from the doctor tab." >> "$GITHUB_STEP_SUMMARY"
