@@ -67,6 +67,14 @@ jobs:
             echo "signed=debug" >> "$GITHUB_OUTPUT"
             echo "::warning::No DOCTOR_KEYSTORE_B64 secret: this build is debug-signed."
           fi
+      # Until the owner's release key exists: one debug key kept in the Actions cache, so the beta builds share a signer and
+      # each one installs over the last (a key made fresh on every runner would not). It is a debug key, never the release key.
+      - name: the shared debug key (until the release key exists)
+        if: ${{ steps.key.outputs.signed == 'debug' }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: doctor-debug-keystore-v1
       - name: build
         working-directory: android
         env:

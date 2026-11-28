@@ -169,6 +169,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         clear("start");
         LinearLayout col = page();
         col.addView(ui.title("فحص تلفزيونك"));
+        col.addView(ui.line("شكرًا إنك تساعدنا نحسّن UrTV."));
         col.addView(ui.line("ياخذ دقيقة، وما نغيّر شي في التلفزيون."));
         if (android.os.Build.VERSION.SDK_INT < 26) col.addView(ui.line("تلفزيونك أقدم من اللي يحتاجه UrTV، بس نقدر نفحصه."));
         LinearLayout b = buttons(col);
