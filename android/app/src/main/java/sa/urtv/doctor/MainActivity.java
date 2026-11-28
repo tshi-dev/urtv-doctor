@@ -775,7 +775,6 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         if (state != null) main.addView(ui.text(state, 28, "probing".equals(analysisState) ? Ui.GOLD : Ui.DIM, false));
         if (recheckLine != null) main.addView(ui.text(recheckLine, 28, Ui.OK, false));
         List<String> found = Fixes.pick(analysis, (String) report.get("home_cause"), Config.WIFI_REJOIN_APPROVED);
-        if (!found.isEmpty()) main.addView(fixCard(found), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 12 : 20));
         View spacer = new View(this);
         main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(ui.compact ? 14 : 26)));
 
@@ -800,6 +799,8 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         }
         int unknown = 0;
         for (String s : st.values()) if (Classes.UNKNOWN.equals(s)) unknown++;
+        // what's wrong, then what to do, then the rest that is fine
+        if (!found.isEmpty()) main.addView(fixCard(found), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 8 : 12));
         if (ok > 0) main.addView(ui.readRow(Classes.okLine(ok), null, Ui.OK, null), ui.lp(Ui.MATCH, Ui.WRAP, 12));
         if (unknown > 0) main.addView(ui.text(unknown == 1 ? "وشي واحد ما قدرنا نفحصه في هذا التلفزيون." : "و" + Digits.of(unknown) + " أشياء ما قدرنا نفحصها في هذا التلفزيون.", 26, Ui.FAINT, false));
 
@@ -824,10 +825,15 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         card.setPadding(ui.px(32), ui.px(ui.compact ? 14 : 22), ui.px(32), ui.px(ui.compact ? 14 : 22));
         card.setBackground(Ui.round(Ui.ROW, ui.px(Ui.RADIUS)));
         card.addView(ui.text("الحل لتلفزيونك", 32, Ui.FG, true));
-        for (String line : Fixes.lines(fixes)) {
-            TextView t = ui.text(line, 28, Ui.FG, false);
-            t.setPadding(0, ui.px(8), 0, 0);
-            card.addView(t);
+        // numbered only when there are two or more, so where one fix ends and the next begins is plain
+        for (int i = 0; i < fixes.size(); i++) {
+            List<String> lines = Fixes.lines(java.util.Collections.singletonList(fixes.get(i)));
+            for (int j = 0; j < lines.size(); j++) {
+                String line = (j == 0 && fixes.size() > 1 ? Digits.of(String.valueOf(i + 1)) + ". " : "") + lines.get(j);
+                TextView t = ui.text(line, 28, Ui.FG, false);
+                t.setPadding(0, ui.px(j == 0 && i > 0 ? 18 : 8), 0, 0);
+                card.addView(t);
+            }
         }
         // read-only words, not a control: focus goes from the card's button to the rows, never to a box with no focus look
         return card;
