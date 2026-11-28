@@ -3,7 +3,7 @@
 # TV's font size at 1.3. Usage: tools/shots.sh <debug apk> <out dir>
 set -uo pipefail
 APK="$1"; OUT="$2"
-SCREENS="start running keys results results-ok probing consent sent phone privacy"
+SCREENS="start running keys results results-one results-ok probing consent sent phone privacy"
 mkdir -p "$OUT"
 adb wait-for-device
 adb install -r "$APK" >/dev/null

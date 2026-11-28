@@ -22,10 +22,13 @@ final class Demo {
         return m;
     }
 
-    static List<Check> problems(boolean any) {
+    static List<Check> problems(boolean any) { return problems(any, false); }
+
+    static List<Check> problems(boolean any, boolean one) {
         List<Check> l = new ArrayList<>();
         for (String id : Report.ALL) l.add(new Check(id, Check.PASS, "ok", null));
-        if (any) {
+        if (one) set(l, new Check("T1", Check.FAIL, "clock_off", m("offset_s", 3600L, "auto_time", 0L, "auto_zone", 1L, "zone_same", null)));
+        else if (any) {
             set(l, new Check("N1", Check.WARN, "weak_signal", m("transport", "wifi", "validated", true, "rssi", -71L)));
             set(l, new Check("H3", Check.WARN, "wizard_home", m("wizard", "com.google.android.tungsten.setupwraith", "wizard_enabled", true)));
             set(l, new Check("A1", Check.WARN, "behind", null));
@@ -48,10 +51,10 @@ final class Demo {
     }
 
     static void show(MainActivity a, String screen) {
-        boolean any = !"results-ok".equals(screen);
+        boolean any = !"results-ok".equals(screen), one = "results-one".equals(screen);
         a.runner = new Runner(a, a, false);
-        a.checks = problems(any);
-        a.report = report(any);
+        a.checks = problems(any, one);
+        a.report = report(any && !one);
         a.reply = m("ok", true, "fixes", m("apps", "4.4.1"), "tips", new ArrayList<>());
         a.analysis = null;
         a.sendState = "sent";
