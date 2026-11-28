@@ -8,6 +8,13 @@ const crypto = require('crypto');
 
 function load(opts) {
   opts = opts || {};
+  if (opts.bundle) return loadFiles(opts, [path.join(__dirname, '..', 'dist', 'doctor.gs')].concat(opts.extra || []));
+  const dir = path.join(__dirname, '..', 'src');
+  return loadFiles(opts, fs.readdirSync(dir).filter((n) => n.endsWith('.gs')).sort().map((n) => path.join(dir, n)));
+}
+
+function loadFiles(opts, files) {
+  opts = opts || {};
   const props = Object.assign({}, opts.props || {});
   const cache = {};
   const sheets = {};
@@ -34,10 +41,7 @@ function load(opts) {
     SpreadsheetApp: { getActive: () => fakeSpreadsheet(sheets) },
   };
   vm.createContext(ctx);
-  const dir = path.join(__dirname, '..', 'src');
-  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.gs')).sort()) {
-    vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
-  }
+  for (const f of files) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: path.basename(f) });
   ctx.__props = props;
   ctx.__cache = cache;
   ctx.__sheets = sheets;
@@ -49,7 +53,11 @@ function load(opts) {
 function fakeSpreadsheet(sheets) {
   return {
     getSheetByName: (n) => sheets[n] || null,
-    insertSheet: (n) => (sheets[n] = fakeSheet()),
+    insertSheet: (n, at) => {
+      if (at !== Object.keys(sheets).length + 1) throw new Error('a new tab must go at the end, after the form responses');
+      return (sheets[n] = fakeSheet());
+    },
+    getNumSheets: () => Object.keys(sheets).length + 1,
   };
 }
 

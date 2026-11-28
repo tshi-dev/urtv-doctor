@@ -81,6 +81,33 @@ then every build is debug-signed. No key is in the repository or the APK. See [S
 - The doctor's own update: it does not install itself; a newer `doctor-latest` is for the person to install as today.
 - `known-fixes.json` in urtv-data and the triage tools in urtv-reports.
 
+## Phase 3, after the doctor's first beta: the setup decides by facts
+
+The PC and AI setup tools (`optimize/` in UrTV) use the doctor as their precheck and their after-check, so the setup decides by what
+the TV is, and the setup report shows before and after.
+
+1. **Install**: `optimize/install.sh doctor` installs `doctor-latest/urtv-doctor.apk` (never a local build), first in every setup.
+2. **Precheck**: `optimize/dock.sh doctor` runs `am start -n sa.urtv.doctor/.MainActivity --ez auto true --ez send false --ez quick true`,
+   waits for `report-end` in logcat (tag `UrTVDoctor`), joins the `report-part` lines into the urtv-doctor/1 JSON, and checks it with
+   the same validator (`tools/check_report.js`). The setup then decides from the report, not from guesses:
+   - D1 `sdk_too_old`: stop before installing (UrTV needs Android 8);
+   - S4 `storage_critical`/`storage_low`: ask to free space before the install;
+   - H3 `wizard_home` / home cause `wizard_owns_home` or `cast_device_wizard`: take the wizard path of `install.sh launcher`
+     (or keep the wizard for casting) at the start, instead of finding out at the `launcher` step;
+   - H5 `operator`: use the operator-image install (installer set to the Play Store) from the start;
+   - P1 `off`: name the protected packages that are already off before we touch anything, so the ledger never blames us;
+   - D2/D3: warn that the home card page will be blank on this WebView;
+   - S1/S2 tier LOW: turn light mode on with the install.
+3. **After-check**: the same run once the setup ends (the full run with the key test when a person is at the TV, else `quick`).
+   `Classes.compare` (the app's own re-check) gives what got better and what got worse; the setup fails loudly on anything worse.
+4. **The setup report** (`optimize/share.py`) carries the two doctor codes and the before/after status per class (not the raw
+   values), so triage links a setup report to its two doctor reports, and the owner sees «HOME: problem → ok» per TV.
+5. **Sending**: the precheck runs with `send false`; the after-check sends only when the person agreed on the TV (the consent
+   screen), as any doctor report. The setup never sends a doctor report on the person's behalf.
+
+Needs from UrTV: the two new `optimize` subcommands, the parser of the logcat report (a small Python port of `Report.checksOf`
+and `Classes.compare`, with tests on made-up reports), and the `share.py` fields.
+
 ## Proposals (not built; for the owner to choose)
 
 1. **A one-line «what we fixed for TVs like yours»** on the start screen, from `known-fixes.json`: shows the loop working.

@@ -10,7 +10,7 @@ function tab_(name, header) {
   var ss = SpreadsheetApp.getActive();
   var sh = ss.getSheetByName(name);
   if (!sh) {
-    sh = ss.insertSheet(name);
+    sh = ss.insertSheet(name, ss.getNumSheets());   // at the end: sync.gs reads the first sheet (the form's responses)
     sh.appendRow(header);
     sh.setFrozenRows(1);
   }

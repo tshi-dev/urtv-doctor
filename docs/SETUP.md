@@ -2,24 +2,40 @@
 
 Nothing here needs a key in the repository or in the app. The only secret is the Anthropic API key, kept as a Script Property.
 
-## 1. The Apps Script endpoint
+## 1. The endpoint: one file added to the existing Apps Script project
 
-1. Open the reports spreadsheet (the one the setup reports' form writes to), then **Extensions → Apps Script**. A new project bound
-   to that spreadsheet is fine too; the script writes its own tabs `doctor` and `doctor_refused`.
-2. In the editor, **Project Settings → Show "appsscript.json" manifest file in editor**. Replace its content with
-   `server/appsscript.json`.
-3. Create one script file per file of `server/src/` (`canon.gs`, `claude.gs`, `contract.gs`, `limits.gs`, `main.gs`, `probes.gs`,
-   `rules.gs`, `sheet.gs`, `validate.gs`) and paste each one's content. `contract.gs` is generated (`python3 tools/gen_server.py`);
-   paste the committed one. With [clasp](https://github.com/google/clasp) instead: `clasp clone <scriptId>`, copy `server/src/*.gs`
-   and `server/appsscript.json` in, `clasp push`.
-4. **Deploy → New deployment → Web app**: Execute as **Me**, Who has access **Anyone**. Authorise the two scopes (this spreadsheet,
-   external requests). Copy the web app URL (`https://script.google.com/macros/s/…/exec`).
-5. Give the URL to the app, either way:
-   - as the GitHub Actions variable `DOCTOR_ENDPOINT` of this repository (Settings → Secrets and variables → Actions → Variables),
-     built into the next APK; or
-   - as the file `doctor/endpoint.txt` on the `data` branch of `tshi-dev/urtv-data`, one line, read by the app at run time.
-   The URL is not a secret: it is in every APK.
-6. After each code change: **Deploy → Manage deployments → Edit → Version: New version** (the URL stays the same).
+The doctor uses **the same Apps Script project** as the setup reports: the one bound to the form's responses sheet, which already holds
+`sync.gs` (urtv-reports, docs/REPORTS-SYNC.md). It already has the only two scopes the doctor needs (this spreadsheet, outside
+requests), so nothing new is asked for. `sync.gs`, its nightly trigger, `GITHUB_TOKEN` and `LAST_ROW` are not touched.
+
+The whole server is **one file**, `server/dist/doctor.gs` (generated from `server/src`; everything inside it sits in one closure, so
+no name can clash with `sync.gs`; only `doPost` and `doGet` are global). The doctor writes its own tabs `doctor` and
+`doctor_refused`, added **after** the form's responses tab, so `sync.gs` (which reads the first tab) sees nothing new.
+
+The clicks, in the responses sheet:
+
+1. **Extensions → Apps Script** (the existing project opens).
+2. **Files: ＋ → Script**, name it `doctor`, paste the content of `server/dist/doctor.gs`, **Save** (Ctrl+S).
+3. **Deploy → New deployment → ⚙ Select type: Web app**. Execute as: **Me**. Who has access: **Anyone**. **Deploy**. Copy the web
+   app URL (`https://script.google.com/macros/s/…/exec`). If Google asks to authorise, it lists the same two permissions the
+   project already has.
+4. Give the URL to the app, one of:
+   - the GitHub Actions variable `DOCTOR_ENDPOINT` of this repository (Settings → Secrets and variables → Actions → Variables): built
+     into the next APK; or
+   - the file `doctor/endpoint.txt` on the `data` branch of `tshi-dev/urtv-data`, one line: read by the app at run time.
+   The URL is not a secret.
+
+That is all for the first beta. The analysis stays off (rules only) until you add `ANTHROPIC_API_KEY` (section 2).
+
+**Updating later**: paste the new `doctor.gs` over the old one, then **Deploy → Manage deployments → ✎ Edit → Version: New version →
+Deploy**. The URL stays the same.
+
+**Not changed and not needed**: `appsscript.json` (the project's manifest already has exactly the two scopes), the Triggers panel,
+the form. `server/appsscript.json` here is only the reference for a fresh project.
+
+**The nightly sync of the doctor tab** (PLAN.md section 8, `reports-doctor/YYYY-MM-DD.jsonl` in urtv-reports) is a later change to
+`sync.gs` in urtv-reports, its own reviewed step; the doctor works without it, and the tab can be exported by hand
+(File → Download → CSV of the `doctor` tab) for `tools/weekly_input.py`.
 
 ## 2. Script Properties (Project Settings → Script Properties)
 
