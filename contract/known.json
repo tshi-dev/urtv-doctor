@@ -1,11 +1,13 @@
 {
- "_note": "Public cause ids for the verdict (the analysis picks one or 'unknown'). The private known.json in urtv-reports can replace this list through the Script Property KNOWN_JSON; the ids must stay short tokens.",
+ "_note": "Public cause ids for the verdict (the analysis picks one or 'unknown'). The private known.json in urtv-reports can replace this list through the Script Property KNOWN_JSON; the ids must stay short tokens. 'match' holds id:VERDICT:why-prefix patterns for the server's rules (layer 2); 'home' marks a HOME cause (matched by home_cause). The rules try 'rule_order'.",
  "causes": [
   {
    "id": "not_installed",
    "tips": [],
    "when": "UrTV is not installed (home cause)",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "signed_other_key",
@@ -13,13 +15,21 @@
     "update"
    ],
    "when": "An UrTV app is signed with another key: A1 ours false",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "A1:FAIL:other_key"
+   ],
+   "home": true
   },
   {
    "id": "not_provisioned",
    "tips": [],
    "when": "H3 provisioned 0 or setup_complete 0",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "H3:FAIL:not_provisioned"
+   ],
+   "home": true
   },
   {
    "id": "wizard_owns_home",
@@ -27,49 +37,65 @@
     "wifi_rejoin"
    ],
    "when": "H1/H3: the setup wizard (setupwraith or an OOBE) answers HOME and is enabled",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "cast_device_wizard",
    "tips": [],
    "when": "wizard_owns_home on a Chromecast or Google TV Streamer (cast_device true)",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "gtv_starts_launcherx",
    "tips": [],
    "when": "role ours, yet the Home key opens launcherx (H7 left, reached_ours false)",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "stock_reenabled_at_boot",
    "tips": [],
    "when": "H4 on_at_boot > 0 for a stock home we turned off",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "operator_launcher",
    "tips": [],
    "when": "H5 a known operator home answers HOME",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "other_launcher",
    "tips": [],
    "when": "H5 other > 0 and a third-party home is the default",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "no_default",
    "tips": [],
    "when": "H1 default null: the chooser answers HOME",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "unknown_own_home",
    "tips": [],
    "when": "no stock home known and no single HOME candidate",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [],
+   "home": true
   },
   {
    "id": "webview_old",
@@ -77,7 +103,13 @@
     "update"
    ],
    "when": "D2 major under 80, or D3 a feature missing",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "D2:FAIL:",
+    "D2:WARN:",
+    "D3:FAIL:js_missing"
+   ],
+   "home": false
   },
   {
    "id": "memory_low",
@@ -86,7 +118,12 @@
     "restart"
    ],
    "when": "S1 low_now or avail under 10%, tier LOW with lite off",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "S1:WARN:mem_low",
+    "S1:WARN:lite_off"
+   ],
+   "home": false
   },
   {
    "id": "weak_cpu",
@@ -94,7 +131,11 @@
     "lite_on"
    ],
    "when": "S2 cores <= 2 or 32-bit only, with S7 or K2 slow",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "S2:WARN:weak_cpu"
+   ],
+   "home": false
   },
   {
    "id": "storage_low",
@@ -102,7 +143,12 @@
     "storage"
    ],
    "when": "S4 free under 1 GB",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "S4:FAIL:",
+    "S4:WARN:"
+   ],
+   "home": false
   },
   {
    "id": "overheating",
@@ -110,7 +156,12 @@
     "restart"
    ],
    "when": "S5 thermal >= 2",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "S5:FAIL:",
+    "S5:WARN:"
+   ],
+   "home": false
   },
   {
    "id": "janky_ui",
@@ -119,13 +170,21 @@
     "restart"
    ],
    "when": "S7 jank over 20% without a memory or heat cause",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "S7:FAIL:"
+   ],
+   "home": false
   },
   {
    "id": "slow_animations",
    "tips": [],
    "when": "S8 a scale above 1",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "S8:WARN:slow_anim"
+   ],
+   "home": false
   },
   {
    "id": "remote_keys_missing",
@@ -133,7 +192,11 @@
     "remote_pair"
    ],
    "when": "K1 an arrow, OK or Back missing while others arrived",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "K1:FAIL:missing"
+   ],
+   "home": false
   },
   {
    "id": "remote_stuck",
@@ -141,13 +204,22 @@
     "remote_pair"
    ],
    "when": "K1 stuck > 0 or repeated > 0",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "K1:FAIL:stuck",
+    "K1:WARN:repeated"
+   ],
+   "home": false
   },
   {
    "id": "key_filter_app",
    "tips": [],
    "when": "K4 another app filters keys, with K2 slow",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "K4:FAIL:key_filter_slow"
+   ],
+   "home": false
   },
   {
    "id": "dpad_slow",
@@ -155,7 +227,11 @@
     "restart"
    ],
    "when": "K2 median over 300 ms or unanswered > 0",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "K2:FAIL:"
+   ],
+   "home": false
   },
   {
    "id": "wifi_weak",
@@ -163,7 +239,12 @@
     "wifi_weak"
    ],
    "when": "N1 RSSI under -67 dBm",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "N1:WARN:weak_signal",
+    "N1:FAIL:very_weak_signal"
+   ],
+   "home": false
   },
   {
    "id": "captive_portal",
@@ -171,13 +252,21 @@
     "captive"
    ],
    "when": "N2 captive or probe not 204",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "N2:FAIL:captive"
+   ],
+   "home": false
   },
   {
    "id": "hosts_blocked",
    "tips": [],
    "when": "N3 most hosts fail on DNS or timeout (a DNS filter or a blocked network)",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "N3:FAIL:most_fail"
+   ],
+   "home": false
   },
   {
    "id": "tls_clock",
@@ -185,7 +274,11 @@
     "clock_auto"
    ],
    "when": "N3 TLS fails on most hosts and T1 offset over 10 min",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "N3:FAIL:tls"
+   ],
+   "home": false
   },
   {
    "id": "slow_internet",
@@ -193,7 +286,11 @@
     "wifi_weak"
    ],
    "when": "N3 speed under 100 KB/s",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "N3:WARN:slow"
+   ],
+   "home": false
   },
   {
    "id": "clock_off",
@@ -201,13 +298,21 @@
     "clock_auto"
    ],
    "when": "T1 offset over 10 minutes",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "T1:FAIL:clock_off"
+   ],
+   "home": false
   },
   {
    "id": "radio_down",
    "tips": [],
    "when": "Q1 most stations fail while N3 is fine",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "Q1:FAIL:"
+   ],
+   "home": false
   },
   {
    "id": "apps_mismatch",
@@ -215,31 +320,52 @@
     "update"
    ],
    "when": "A1 mismatch HOME_OLDER or SAVER_OLDER, or behind the newest",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "A1:FAIL:mismatch",
+    "A1:WARN:behind"
+   ],
+   "home": false
   },
   {
    "id": "protected_off_by_us",
    "tips": [],
    "when": "P1 off_ours not empty",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "P1:FAIL:off_by_us"
+   ],
+   "home": false
   },
   {
    "id": "voice_missing",
    "tips": [],
    "when": "P1 recognizer false and speech_activity false",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "P1:WARN:no_voice"
+   ],
+   "home": false
   },
   {
    "id": "saver_never",
    "tips": [],
    "when": "V1 timeout of a day or more",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "V1:FAIL:never"
+   ],
+   "home": false
   },
   {
    "id": "saver_other",
    "tips": [],
    "when": "V1 another dream chosen",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "V1:WARN:other_dream"
+   ],
+   "home": false
   },
   {
    "id": "usb_unmountable",
@@ -247,7 +373,11 @@
     "usb_fat32"
    ],
    "when": "U1 unmountable > 0",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "U1:FAIL:unmountable"
+   ],
+   "home": false
   },
   {
    "id": "usb_not_seen",
@@ -255,7 +385,11 @@
     "usb_port"
    ],
    "when": "U1 asked yes and removable 0",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "U1:FAIL:none_seen"
+   ],
+   "home": false
   },
   {
    "id": "crash_loop",
@@ -264,7 +398,41 @@
     "update"
    ],
    "when": "C1 loop true or 3+ crashes",
-   "fixed_in": null
+   "fixed_in": null,
+   "match": [
+    "C1:FAIL:"
+   ],
+   "home": false
   }
+ ],
+ "rule_order": [
+  "signed_other_key",
+  "not_provisioned",
+  "captive_portal",
+  "tls_clock",
+  "clock_off",
+  "storage_low",
+  "overheating",
+  "remote_stuck",
+  "remote_keys_missing",
+  "key_filter_app",
+  "dpad_slow",
+  "webview_old",
+  "apps_mismatch",
+  "protected_off_by_us",
+  "saver_never",
+  "wifi_weak",
+  "hosts_blocked",
+  "radio_down",
+  "janky_ui",
+  "memory_low",
+  "crash_loop",
+  "usb_unmountable",
+  "usb_not_seen",
+  "slow_internet",
+  "weak_cpu",
+  "slow_animations",
+  "voice_missing",
+  "saver_other"
  ]
 }

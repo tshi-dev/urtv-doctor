@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# The emulator test (CI, one Android TV image per job): installs the debug APK, runs the automatic checks, drives the key test
+# with adb key presses, then checks the report from logcat against the schema and the hash (tools/check_report.js), and the
+# key test's results. Usage: tools/emu_check.sh <apk> <out-dir>
+set -uo pipefail
+APK="$1"
+OUT="${2:-emu-out}"
+mkdir -p "$OUT"
+log() { echo "[emu] $*"; }
+L() { adb logcat -d -s UrTVDoctor:I 2>/dev/null; }
+wait_for() {   # wait_for <grep pattern> <seconds>
+  local i
+  for i in $(seq 1 "$2"); do
+    if L | grep -q -- "$1"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+count() { L | grep -c -- "$1" || true; }
+
+adb wait-for-device
+SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+log "sdk $SDK"
+adb install -r "$APK" || { log "install failed"; exit 1; }
+adb logcat -c
+adb shell input keyevent KEYCODE_WAKEUP || true
+START="am start -n sa.urtv.doctor/.MainActivity --ez auto true --ez send false --ez keys true --es usb no"
+adb shell $START
+log "automatic checks running"
+if ! wait_for "keys start" 240; then
+  log "the key test never started"; L | tail -60; exit 1
+fi
+sleep 2
+
+press() {   # press <keycode name> [expect a new key line]
+  local before; before=$(count "] key {")
+  before=$(count "key {")
+  adb shell input keyevent "$1"
+  local i
+  for i in $(seq 1 12); do
+    sleep 0.5
+    if [ "$(count "key {")" -gt "$before" ]; then return 0; fi
+  done
+  log "no answer to $1"
+  return 1
+}
+
+press KEYCODE_DPAD_UP
+press KEYCODE_DPAD_DOWN
+press KEYCODE_DPAD_RIGHT
+press KEYCODE_DPAD_LEFT
+press KEYCODE_DPAD_CENTER
+press KEYCODE_BACK
+# Home leaves the screen; the doctor records «left» and the step moves on; then we come back
+adb shell input keyevent KEYCODE_HOME
+wait_for "key home left" 10 || log "home not seen as leaving"
+sleep 2
+adb shell $START
+sleep 2
+press KEYCODE_PROG_RED || true
+# the app, settings and voice keys may be taken by the system on some images: Back skips each, as a person would
+for k in 190 KEYCODE_SETTINGS KEYCODE_SEARCH; do
+  adb shell dumpsys activity activities 2>/dev/null | grep -q "mResumedActivity.*sa.urtv.doctor\|ResumedActivity.*sa.urtv.doctor" || { adb shell $START; sleep 2; }
+  press "$k" || press KEYCODE_BACK || true
+done
+# K2: right then left, 15 times
+for i in $(seq 1 15); do
+  adb shell input keyevent KEYCODE_DPAD_RIGHT
+  adb shell input keyevent KEYCODE_DPAD_LEFT
+done
+if ! wait_for "report-end" 120; then
+  log "no report"; L | tail -80; exit 1
+fi
+L > "$OUT/logcat-$SDK.txt"
+# the report from its parts
+grep "report-part" "$OUT/logcat-$SDK.txt" | sed -E 's/.*report-part [0-9]+ //' | tr -d '\n\r' > "$OUT/report-$SDK.json"
+node tools/check_report.js "$OUT/report-$SDK.json" || exit 1
+node -e '
+const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+const k1 = r.checks.find((c) => c.id === "K1"), k2 = r.checks.find((c) => c.id === "K2");
+const keys = k1.raw.keys;
+let bad = [];
+for (const k of ["up", "down", "left", "right", "ok", "back"]) if (keys[k] !== "got") bad.push(k + "=" + keys[k]);
+if (!["left", "got"].includes(keys.home)) bad.push("home=" + keys.home);
+if (!k2.raw || k2.raw.n !== 30) bad.push("K2 n=" + (k2.raw && k2.raw.n));
+console.log("K1 " + k1.verdict + " " + JSON.stringify(keys) + " K2 " + k2.verdict + " " + JSON.stringify(k2.raw));
+for (const c of r.checks) console.log("  " + c.id + " " + c.verdict + " " + c.why);
+if (bad.length) { console.error("key test: " + bad.join(", ")); process.exit(1); }
+' "$OUT/report-$SDK.json" || exit 1
+log "passed on sdk $SDK"

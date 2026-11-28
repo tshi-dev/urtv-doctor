@@ -1,0 +1,99 @@
+{
+ "_note": "The problem classes the person sees (sa.urtv.doctor.core.Classes keeps the same; a test checks).",
+ "classes": [
+  {
+   "id": "home",
+   "checks": [
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "H6",
+    "H7",
+    "H8"
+   ]
+  },
+  {
+   "id": "remote",
+   "checks": [
+    "K1",
+    "K2",
+    "K3",
+    "K4",
+    "K5"
+   ]
+  },
+  {
+   "id": "speed",
+   "checks": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8"
+   ]
+  },
+  {
+   "id": "wifi",
+   "checks": [
+    "N1",
+    "N2",
+    "N3"
+   ]
+  },
+  {
+   "id": "clock",
+   "checks": [
+    "T1"
+   ]
+  },
+  {
+   "id": "radio",
+   "checks": [
+    "Q1"
+   ]
+  },
+  {
+   "id": "saver",
+   "checks": [
+    "V1"
+   ]
+  },
+  {
+   "id": "apps",
+   "checks": [
+    "A1",
+    "C1"
+   ]
+  },
+  {
+   "id": "protected",
+   "checks": [
+    "P1"
+   ]
+  },
+  {
+   "id": "pages",
+   "checks": [
+    "D2",
+    "D3"
+   ]
+  },
+  {
+   "id": "tv",
+   "checks": [
+    "D1"
+   ]
+  },
+  {
+   "id": "usb",
+   "checks": [
+    "U1"
+   ]
+  }
+ ]
+}
