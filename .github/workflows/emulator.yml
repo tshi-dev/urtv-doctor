@@ -40,6 +40,10 @@ jobs:
       fail-fast: false
       matrix:
         api: [21, 26, 29, 34]
+        include:
+          - gpu: swiftshader_indirect
+          - api: 21
+            gpu: guest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -60,7 +64,7 @@ jobs:
           target: android-tv
           arch: x86
           force-avd-creation: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           emulator-boot-timeout: 900
           script: bash tools/emu_check.sh app-debug.apk emu-out

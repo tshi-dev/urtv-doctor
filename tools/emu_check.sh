@@ -3,7 +3,7 @@
 # with adb key presses, then checks the report from logcat against the schema and the hash (tools/check_report.js), and the
 # key test's results. Usage: tools/emu_check.sh <apk> <out-dir>
 set -uo pipefail
-trap 'rc=$?; if [ $rc -ne 0 ]; then echo "[emu] failed, the doctor log:"; adb logcat -d -s UrTVDoctor:I 2>/dev/null | grep -v report-part | tail -120; fi' EXIT
+trap 'rc=$?; if [ $rc -ne 0 ]; then echo "[emu] failed, the doctor log:"; adb logcat -d -s UrTVDoctor:I 2>/dev/null | grep -v report-part | tail -120; echo "[emu] crashes and the activity manager:"; adb logcat -d 2>/dev/null | grep -E "AndroidRuntime|FATAL|sa.urtv.doctor" | tail -60; adb shell pidof sa.urtv.doctor; fi' EXIT
 APK="$1"
 OUT="${2:-emu-out}"
 mkdir -p "$OUT"
@@ -26,8 +26,15 @@ adb install -r "$APK" || { log "install failed"; exit 1; }
 adb logcat -c
 adb shell input keyevent KEYCODE_WAKEUP || true
 START="am start -n sa.urtv.doctor/.MainActivity --ez auto true --ez send false --ez keys true --es usb no"
+# a slow image may still be settling after boot: wait for the package manager, then start, and start again if nothing runs
+for i in $(seq 1 60); do adb shell pm path sa.urtv.doctor 2>/dev/null | grep -q package: && break; sleep 2; done
 adb shell $START
 log "automatic checks running"
+if ! wait_for "run start" 60; then
+  log "no run start yet, starting again"
+  adb shell am force-stop sa.urtv.doctor
+  adb shell $START
+fi
 if ! wait_for "keys start" 480; then
   log "the key test never started"; L | tail -60; exit 1
 fi
