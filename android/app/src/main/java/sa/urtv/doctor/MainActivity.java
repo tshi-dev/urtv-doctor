@@ -745,28 +745,28 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.HORIZONTAL);
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH);
-        pp.setMargins(ui.px(110), ui.px(70), ui.px(90), ui.px(40));
+        pp.setMargins(ui.px(110), ui.px(ui.compact ? 40 : 70), ui.px(90), ui.px(30));
         root.addView(page, pp);
 
         ScrollView sv = new ScrollView(this);
         LinearLayout main = ui.column();
         sv.addView(main);
         page.addView(sv, new LinearLayout.LayoutParams(0, Ui.MATCH, 1));
-        main.addView(ui.title("نتيجة الفحص"));
+        if (!ui.compact) main.addView(ui.title("نتيجة الفحص"));
         int problems = 0, ok = 0;
         for (String s : st.values()) {
             if (Classes.PROBLEM.equals(s) || Classes.FIXED.equals(s)) problems++;
             else if (Classes.OK.equals(s)) ok++;
         }
-        TextView sum = ui.text(Classes.summary(problems), 34, Ui.FG, true);
-        sum.setPadding(0, ui.px(14), 0, 0);
+        TextView sum = ui.text(Classes.summary(problems), ui.compact ? 40 : 34, Ui.FG, true);
+        sum.setPadding(0, ui.px(ui.compact ? 0 : 14), 0, 0);
         main.addView(sum);
         String state = stateLine();
         if (state != null) main.addView(ui.text(state, 28, "probing".equals(analysisState) ? Ui.GOLD : Ui.DIM, false));
         if (recheckLine != null) main.addView(ui.text(recheckLine, 28, Ui.OK, false));
         if (compareLine != null) main.addView(ui.text(compareLine, 28, Ui.DIM, false));
         View spacer = new View(this);
-        main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(26)));
+        main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(ui.compact ? 14 : 26)));
 
         String primaryTip = null;
         for (Map.Entry<String, String> e : st.entrySet()) {
@@ -780,7 +780,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
                 if (primaryTip == null && actionOf(t) != null) primaryTip = t;
                 break;
             }
-            main.addView(ui.readRow(Classes.ar(cls), Classes.words(s), Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, 12));
+            main.addView(ui.readRow(Classes.ar(cls), Classes.words(s), Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 8 : 12));
         }
         int unknown = 0;
         for (String s : st.values()) if (Classes.UNKNOWN.equals(s)) unknown++;
@@ -790,7 +790,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         LinearLayout side = ui.column();
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.px(520), Ui.WRAP);
         sp.setMarginStart(ui.px(60));
-        sp.topMargin = ui.px(150);
+        sp.topMargin = ui.px(ui.compact ? 90 : 150);
         page.addView(side, sp);
         TextView primary;
         final String[] act = primaryTip == null ? null : actionOf(primaryTip);

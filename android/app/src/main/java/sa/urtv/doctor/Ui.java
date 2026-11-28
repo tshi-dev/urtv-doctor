@@ -24,12 +24,16 @@ final class Ui {
 
     final Activity a;
     final float k, font;
+    /** a small screen or large text (720p at 1.3): titles that repeat the first line go, the rows get tighter */
+    final boolean compact;
 
     Ui(Activity a) {
         this.a = a;
         int w = Math.max(a.getResources().getDisplayMetrics().widthPixels, a.getResources().getDisplayMetrics().heightPixels);
         this.k = w / 1920f;
         this.font = Math.max(1f, a.getResources().getConfiguration().fontScale);
+        int hgt = Math.min(a.getResources().getDisplayMetrics().widthPixels, a.getResources().getDisplayMetrics().heightPixels);
+        this.compact = hgt / font < 800;
     }
 
     int px(float v) { return Math.round(v * k); }
@@ -119,7 +123,7 @@ final class Ui {
     /** a result row: the name, its status word in colour, a sentence under it */
     LinearLayout row(String name, String status, int color, String under) {
         LinearLayout outer = column();
-        outer.setPadding(px(32), px(20), px(32), px(20));
+        outer.setPadding(px(32), px(compact ? 12 : 20), px(32), px(compact ? 12 : 20));
         outer.setBackground(round(ROW, px(RADIUS)));
         LinearLayout line = new LinearLayout(a);
         line.setOrientation(LinearLayout.HORIZONTAL);
@@ -132,8 +136,9 @@ final class Ui {
         }
         outer.addView(line);
         if (under != null) {
-            TextView u = text(under, 28, FG, false);
-            u.setPadding(0, px(10), 0, 0);
+            TextView u = text(under, compact ? 26 : 28, FG, false);
+            u.setPadding(0, px(compact ? 4 : 10), 0, 0);
+            u.setLineSpacing(0, compact ? 1.05f : 1.2f);
             outer.addView(u);
         }
         return outer;
