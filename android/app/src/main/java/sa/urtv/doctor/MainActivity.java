@@ -205,7 +205,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     }
 
     static String sendWords(Boolean send) {
-        return Boolean.TRUE.equals(send) ? "إرسال التقرير: مشغّل" : "إرسال التقرير: مطفي";
+        return Boolean.TRUE.equals(send) ? "إرسال التقرير: مفعّل" : "إرسال التقرير: متوقف";
     }
 
     // ------------------------------------------------------------ the automatic checks
@@ -829,10 +829,10 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, ui.px(30), 0, ui.px(6));
         col.addView(sub);
-        TextView big = ui.text(Codes.shortCode((String) report.get("hash")).replace("-", " - "), 110, Ui.FG, true);
+        TextView big = ui.text(Codes.shortCode((String) report.get("hash")), 110, Ui.FG, true);
         big.setTextDirection(View.TEXT_DIRECTION_LTR);
         big.setGravity(Gravity.CENTER);
-        big.setLetterSpacing(0.08f);
+        big.setLetterSpacing(0.14f);   // one form everywhere (D-XXXX-XXXX); the big one only spaced
         big.setPadding(0, ui.px(6), 0, ui.px(40));
         col.addView(big);
         TextView done = ui.button("تم", true, v -> finish());

@@ -97,6 +97,17 @@ jobs:
           echo "$v.${{ steps.ch.outputs.build }}" > out/version.txt
           cert=$("$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs out/urtv-doctor.apk | grep -i 'SHA-256 digest' | head -1 | awk '{print $NF}')
           echo "certificate SHA-256: $cert (${{ steps.key.outputs.signed }}-signed)"
+          # the shared debug key must not change silently (a cache evicted after 7 unused days would make a new one, and the
+          # next beta would not install over the last): once android/debug-cert.txt holds its digest, any other one fails
+          if [ "${{ steps.key.outputs.signed }}" = debug ]; then
+            want=$(tr -d ' \n' < android/debug-cert.txt 2>/dev/null || true)
+            got=$(echo "$cert" | tr -d ':' | tr 'A-F' 'a-f')
+            if [ -n "$want" ] && [ "$want" != "$got" ]; then
+              echo "::error::the debug signer changed ($got, expected $want): the cached key is gone. Restore it, or move to the release key."
+              exit 1
+            fi
+            [ -n "$want" ] || echo "::notice::first debug signer $got: commit it to android/debug-cert.txt"
+          fi
           echo "cert=$cert" >> "$GITHUB_OUTPUT"
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: publish on the channel's release tag
