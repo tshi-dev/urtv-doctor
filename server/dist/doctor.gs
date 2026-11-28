@@ -3852,6 +3852,32 @@ function opAnalysis_(req) {
   return { ok: true, status: 'done', cause: v.cause, tips: v.tips, confidence: v.confidence };
 }
 
+// ------------------------------------------------------------ the owner's check, run from the editor (doctorSelfTest)
+
+// one model call on a made-up report (never a real row); writes nothing to the sheet; logs what it found
+function selfTest_() {
+  var lines = [];
+  lines.push('ANTHROPIC_API_KEY: ' + (prop_('ANTHROPIC_API_KEY', '') ? 'set' : 'NOT SET (the analysis stays off, rules only)'));
+  lines.push('AI_DAILY_USD: ' + numProp_('AI_DAILY_USD', 1) + ', spent today: ' + spentToday_().toFixed(4));
+  lines.push('DOCTOR_CERT: ' + (prop_('DOCTOR_CERT', '') ? 'set' : 'empty (any signer accepted, fine for debug builds)'));
+  var made = { tv: { maker: 'Demo', model: 'TV', device: 'demo', android: '11', sdk: 30, build_id: 'x', patch: '', leanback: true, google_tv: true },
+    urtv_installed: true, urtv_apps: [], home_cause: 'ok',
+    checks: [{ id: 'T1', verdict: 'FAIL', why: 'clock_off', raw: { offset_s: 3600, auto_time: 0, auto_zone: 1, zone_same: null } }] };
+  if (prop_('ANTHROPIC_API_KEY', '')) {
+    var call = callModel_([{ role: 'user', content: 'The report:\n' + JSON.stringify(made) }], true);
+    addSpend_(call.usd || 0);
+    if (call.ok) {
+      var out = checkOutput_(call.output, [], true);
+      lines.push('model: ok, verdict ' + (out ? out.cause + ' ' + out.tips.join(',') : 'unusable') + ', cost $' + (call.usd || 0).toFixed(5));
+    } else {
+      lines.push('model: FAILED (' + call.error + ')');
+    }
+  }
+  var text = lines.join('\n');
+  Logger.log(text);
+  return text;
+}
+
 // ---- probes.gs
 // The investigation probes on the server side: the model only names a probe id and its parameters; everything is checked
 // against contract/probes.json (the same lists the app checks again before running anything). The app's answers are cleaned.
@@ -4228,9 +4254,12 @@ function check_(s, v, root, path, depth) {
   return null;
 }
 
-return { doPost: doPost, doGet: doGet };
+return { doPost: doPost, doGet: doGet, selfTest: selfTest_ };
 })();
 
 function doPost(e) { return DOCTOR_.doPost(e); }
 
 function doGet(e) { return DOCTOR_.doGet(e); }
+
+/** Run this once from the editor (Run → doctorSelfTest) to check the key: one tiny call on a made-up report; nothing is written. */
+function doctorSelfTest() { return DOCTOR_.selfTest(); }

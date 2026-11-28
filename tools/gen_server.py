@@ -53,8 +53,10 @@ def main():
               " * Add it as one more file (doctor.gs) to the Apps Script project of the reports sheet, beside sync.gs; see docs/SETUP.md.\n"
               " * Everything is inside DOCTOR_ so nothing clashes with the project's other files; only doPost and doGet are global.\n */\n"
               "var DOCTOR_ = (function () {\n" + "\n".join(parts) +
-              "\nreturn { doPost: doPost, doGet: doGet };\n})();\n\n"
-              "function doPost(e) { return DOCTOR_.doPost(e); }\n\nfunction doGet(e) { return DOCTOR_.doGet(e); }\n")
+              "\nreturn { doPost: doPost, doGet: doGet, selfTest: selfTest_ };\n})();\n\n"
+              "function doPost(e) { return DOCTOR_.doPost(e); }\n\nfunction doGet(e) { return DOCTOR_.doGet(e); }\n\n"
+              "/** Run this once from the editor (Run → doctorSelfTest) to check the key: one tiny call on a made-up report; nothing is written. */\n"
+              "function doctorSelfTest() { return DOCTOR_.selfTest(); }\n")
     outputs[os.path.join(ROOT, "server/dist/doctor.gs")] = bundle
     stale = []
     for path, t in outputs.items():

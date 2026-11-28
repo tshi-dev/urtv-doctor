@@ -21,6 +21,7 @@ function loadFiles(opts, files) {
   const fetches = [];
   const ctx = {
     console,
+    Logger: { log: () => {} },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
