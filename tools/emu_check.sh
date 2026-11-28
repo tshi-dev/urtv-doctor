@@ -39,7 +39,20 @@ if ! wait_for "run start" 60; then
   adb shell am force-stop sa.urtv.doctor
   adb shell $START
 fi
-if ! wait_for "keys start" 480; then
+# the doctor's process can be killed under it on a broken image (API 34's Play services crash-loop takes every app that
+# used its font provider, which the WebView check does): start the run again, at most twice
+started=no
+for attempt in 1 2 3; do
+  for i in $(seq 1 240); do
+    if L | grep -q "keys start"; then started=yes; break; fi
+    if [ $i -gt 20 ] && [ -z "$(adb shell pidof sa.urtv.doctor | tr -d '\r')" ]; then log "the doctor's process died (attempt $attempt)"; break; fi
+    sleep 2
+  done
+  [ $started = yes ] && break
+  adb logcat -c
+  adb shell $START
+done
+if [ $started != yes ]; then
   log "the key test never started"; L | tail -60; exit 1
 fi
 sleep 2
