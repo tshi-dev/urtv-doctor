@@ -25,17 +25,17 @@ final class KeyTest {
         {"down", "اضغط السهم اللي تحت", new int[] {KeyEvent.KEYCODE_DPAD_DOWN}},
         {"right", "اضغط السهم اليمين", new int[] {KeyEvent.KEYCODE_DPAD_RIGHT}},
         {"left", "اضغط السهم اليسار", new int[] {KeyEvent.KEYCODE_DPAD_LEFT}},
-        {"ok", "اضغط موافق (الزر اللي بالنص)", new int[] {KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, 160}},
+        {"ok", "اضغط موافق، الزر اللي بالنص", new int[] {KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, 160}},
         {"back", "اضغط رجوع", new int[] {KeyEvent.KEYCODE_BACK}},
         {"home", "اضغط زر الرئيسية، ثم ارجع لهذا التطبيق", new int[] {KeyEvent.KEYCODE_HOME}},
         {"color", "اضغط أي زر ملوّن", new int[] {KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_PROG_GREEN, KeyEvent.KEYCODE_PROG_YELLOW, KeyEvent.KEYCODE_PROG_BLUE}},
-        {"app", "اضغط زر تطبيق (مثل يوتيوب أو نتفلكس)", new int[] {190, 191, 4062, 4065, 4099, KeyEvent.KEYCODE_TV_INPUT, KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_EXPLORER}},
+        {"app", "اضغط زر تطبيق، مثل يوتيوب أو نتفلكس", new int[] {190, 191, 4062, 4065, 4099, KeyEvent.KEYCODE_TV_INPUT, KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_EXPLORER}},
         {"settings", "اضغط زر الإعدادات", new int[] {KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_MENU}},
-        {"voice", "اضغط زر الصوت (المايك)", new int[] {KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST}},
+        {"voice", "اضغط زر المايك", new int[] {KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST}},
     };
 
-    static final String[] NAMES_AR = {"السهم فوق", "السهم تحت", "السهم يمين", "السهم يسار", "موافق (الزر اللي بالنص)", "رجوع", "الرئيسية",
-        "الأزرار الملوّنة", "أزرار التطبيقات", "الإعدادات", "زر الصوت (المايك)"};
+    static final String[] NAMES_AR = {"السهم فوق", "السهم تحت", "السهم يمين", "السهم يسار", "موافق", "رجوع", "الرئيسية",
+        "الأزرار الملوّنة", "أزرار التطبيقات", "الإعدادات", "زر المايك"};
 
     static final long STEP_MS = 10_000, STUCK_MS = 2_000, REPEAT_MS = 50;
     static final int K2_PRESSES = 30;

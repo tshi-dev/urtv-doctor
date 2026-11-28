@@ -100,7 +100,23 @@ final class Ui {
         return t;
     }
 
-    /** a result row (not focusable: the screen's action is the button): the name, its status word in colour, a sentence under it */
+    /** a result row the remote can move through to read (the look's focus fill, dark ink); it does nothing when pressed */
+    LinearLayout readRow(String name, String status, int color, String under) {
+        final LinearLayout r = row(name, status, color, under);
+        final GradientDrawable rest = round(ROW, px(RADIUS)), focus = round(FOCUS, px(RADIUS));
+        r.setFocusable(true);
+        r.setOnFocusChangeListener((v, has) -> {
+            v.setBackground(has ? focus : rest);
+            LinearLayout line = (LinearLayout) r.getChildAt(0);
+            ((TextView) line.getChildAt(0)).setTextColor(has ? ON_FOCUS : FG);
+            TextView st = r.findViewWithTag("status");
+            if (st != null) st.setTextColor(has ? (color == BAD ? 0xFFB3261A : color == OK ? 0xFF1D7A3E : ON_FOCUS_SUB) : color);
+            if (r.getChildCount() > 1) ((TextView) r.getChildAt(1)).setTextColor(has ? ON_FOCUS : FG);
+        });
+        return r;
+    }
+
+    /** a result row: the name, its status word in colour, a sentence under it */
     LinearLayout row(String name, String status, int color, String under) {
         LinearLayout outer = column();
         outer.setPadding(px(32), px(20), px(32), px(20));

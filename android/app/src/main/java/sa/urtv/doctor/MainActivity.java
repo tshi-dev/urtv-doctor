@@ -374,19 +374,27 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     void showKeys() {
         clear("keys");
         keys = new KeyTest();
-        LinearLayout col = page();
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.HORIZONTAL);
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH);
+        pp.setMargins(ui.px(110), ui.px(80), ui.px(90), ui.px(40));
+        root.addView(page, pp);
+        LinearLayout col = ui.column();
+        page.addView(col, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
         col.addView(ui.title("أزرار الريموت"));
         col.addView(ui.line("اضغط الزر اللي نطلبه، ونقول لك إذا وصل."));
-        keyPrompt = ui.text("", 60, Ui.FG, true);
+        keyPrompt = ui.text("", 56, Ui.FG, true);
         keyPrompt.setPadding(0, ui.px(36), 0, ui.px(8));
         col.addView(keyPrompt);
         keyTimer = ui.text("", 30, Ui.GOLD, false);
         col.addView(keyTimer);
-        TextView hint = ui.line("ما عندك هذا الزر، أو ما يشتغل؟ اضغط رجوع ونكمّل.");
-        hint.setPadding(0, ui.px(14), 0, ui.px(26));
-        col.addView(hint);
+        col.addView(ui.line("ما عندك هذا الزر، أو ما يشتغل؟ اضغط رجوع ونكمّل."));
+        ScrollView sv = new ScrollView(this);
         keyGrid = ui.column();
-        col.addView(keyGrid);
+        sv.addView(keyGrid);
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(0, Ui.MATCH, 1);
+        gp.setMarginStart(ui.px(60));
+        page.addView(sv, gp);
         renderKeys();
         h.postDelayed(keyTick, 250);
         Config.log("keys start");
@@ -403,10 +411,10 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             tiles.setOrientation(LinearLayout.HORIZONTAL);
             tiles.setPadding(ui.px(20), ui.px(20), ui.px(20), ui.px(20));
             tiles.setClipToPadding(false);
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 4; i++) {
                 View t = new View(this);
-                ui.tile(t, i == (keys.k2Count % 2 == 0 ? 2 : 3));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ui.px(210), ui.px(124));
+                ui.tile(t, i == (keys.k2Count % 2 == 0 ? 1 : 2));
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ui.px(124), 1);
                 p.setMarginEnd(ui.px(22));
                 tiles.addView(t, p);
             }
@@ -419,14 +427,14 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             if (i % 2 == 0) {
                 line = new LinearLayout(this);
                 line.setOrientation(LinearLayout.HORIZONTAL);
-                keyGrid.addView(line, ui.lp(Ui.MATCH, Ui.WRAP, 10));
+                keyGrid.addView(line, ui.lp(Ui.MATCH, Ui.WRAP, 8));
             }
             String st = e.getValue();
             boolean current = i == keys.step;
             int color = "got".equals(st) || "left".equals(st) ? Ui.OK : "missing".equals(st) ? Ui.BAD : current ? Ui.GOLD : Ui.GREY;
             String words = "got".equals(st) || "left".equals(st) ? "وصل" : "missing".equals(st) ? "ما وصل" : "skipped".equals(st) ? "تخطّينا" : current ? "ننتظر" : "";
             LinearLayout row = ui.row(KeyTest.NAMES_AR[i], words, color, null);
-            row.setPadding(ui.px(28), ui.px(12), ui.px(28), ui.px(12));
+            row.setPadding(ui.px(24), ui.px(8), ui.px(24), ui.px(8));
             if (current) {
                 row.setBackground(Ui.round(Ui.FOCUS, ui.px(Ui.RADIUS)));
                 ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0)).setTextColor(Ui.ON_FOCUS);
@@ -768,11 +776,11 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
                 if (primaryTip == null && actionOf(t) != null) primaryTip = t;
                 break;
             }
-            main.addView(ui.row(Classes.ar(cls), Classes.words(s), Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, 12));
+            main.addView(ui.readRow(Classes.ar(cls), Classes.words(s), Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, 12));
         }
         int unknown = 0;
         for (String s : st.values()) if (Classes.UNKNOWN.equals(s)) unknown++;
-        if (ok > 0) main.addView(ui.row(Classes.okLine(ok), null, Ui.OK, null), ui.lp(Ui.MATCH, Ui.WRAP, 12));
+        if (ok > 0) main.addView(ui.readRow(Classes.okLine(ok), null, Ui.OK, null), ui.lp(Ui.MATCH, Ui.WRAP, 12));
         if (unknown > 0) main.addView(ui.text(unknown == 1 ? "وشي واحد ما قدرنا نفحصه في هذا التلفزيون." : "و" + Digits.of(unknown) + " أشياء ما قدرنا نفحصها في هذا التلفزيون.", 26, Ui.FAINT, false));
 
         LinearLayout side = ui.column();
