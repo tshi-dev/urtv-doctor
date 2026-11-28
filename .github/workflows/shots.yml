@@ -4,6 +4,9 @@ name: shots
 # committed to the branch "shots" for the UI review. Plex font only (no private font in a public branch).
 on:
   workflow_dispatch:
+  push:
+    branches: ["work/**"]
+    paths: ["android/app/src/main/**", "tools/shots.sh", ".github/workflows/shots.yml"]
 
 permissions:
   contents: write
