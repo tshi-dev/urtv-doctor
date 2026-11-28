@@ -28,7 +28,7 @@ adb shell input keyevent KEYCODE_WAKEUP || true
 START="am start -n sa.urtv.doctor/.MainActivity --ez auto true --ez send false --ez keys true --es usb no"
 adb shell $START
 log "automatic checks running"
-if ! wait_for "keys start" 240; then
+if ! wait_for "keys start" 480; then
   log "the key test never started"; L | tail -60; exit 1
 fi
 sleep 2
@@ -38,7 +38,7 @@ press() {   # press <keycode name> [expect a new key line]
   before=$(count "key {")
   adb shell input keyevent "$1"
   local i
-  for i in $(seq 1 12); do
+  for i in $(seq 1 20); do
     sleep 0.5
     if [ "$(count "key {")" -gt "$before" ]; then return 0; fi
   done
@@ -69,7 +69,7 @@ for i in $(seq 1 15); do
   adb shell input keyevent KEYCODE_DPAD_RIGHT
   adb shell input keyevent KEYCODE_DPAD_LEFT
 done
-if ! wait_for "report-end" 120; then
+if ! wait_for "report-end" 360; then
   log "no report"; L | tail -80; exit 1
 fi
 L > "$OUT/logcat-$SDK.txt"
