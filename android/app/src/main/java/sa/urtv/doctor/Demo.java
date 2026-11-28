@@ -60,7 +60,6 @@ final class Demo {
         a.sendState = "sent";
         a.analysisState = "none";
         a.recheckLine = any ? null : "بعد التحديث تحسّن: الإنترنت، زر الرئيسية";
-        a.compareLine = any ? null : "أسرع من ٧٠٪ من التلفزيونات المشابهة";
         switch (screen) {
             case "start": a.showStart(); break;
             case "privacy": a.showPrivacy(); break;

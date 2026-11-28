@@ -22,7 +22,6 @@ final class Config {
      * urtv-data's release/doctor.json (the same flag file UrTV's offer reads; written by its tools/publish.py); missing: no sending
      */
     static final String ENDPOINT_FILE = "https://raw.githubusercontent.com/tshi-dev/urtv-data/data/release/doctor.json";
-    static final String MEDIANS_URL = "https://raw.githubusercontent.com/tshi-dev/urtv-data/data/doctor/medians.json";
     static final String KNOWN_FIXES_URL = "https://raw.githubusercontent.com/tshi-dev/urtv-data/data/doctor/known-fixes.json";
     static final String PRIVACY_URL = "https://github.com/tshi-dev/urtv-doctor/blob/main/docs/PRIVACY.md";
 

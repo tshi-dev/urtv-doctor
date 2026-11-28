@@ -18,7 +18,6 @@ import java.util.TreeMap;
 import sa.urtv.doctor.core.Check;
 import sa.urtv.doctor.core.Classes;
 import sa.urtv.doctor.core.Codes;
-import sa.urtv.doctor.core.Compare;
 import sa.urtv.doctor.core.Digits;
 import sa.urtv.doctor.core.HomeCause;
 import sa.urtv.doctor.core.Json;
@@ -227,15 +226,6 @@ public class CoreTest {
             assertEquals(String.join(" ", (List) Json.arr(Json.obj(cj.get(i)).get("checks"))), Classes.ALL[i][3]);
         }
         assertEquals(34, Report.ALL.size());
-    }
-
-    @Test
-    public void compareLine() {
-        Map<String, Object> med = Json.obj(Json.parse("{\"groups\":{\"sdk31+-MID\":{\"k2_median_ms\":[40,50,60,70,80,90,100,120,150],\"jank_pct\":[1,2,3,4,5,6,8,10,15]}}}"));
-        assertEquals("أسرع من ٦٠٪ من التلفزيونات المشابهة", Compare.line(med, 34, "MID", 65L, null));
-        assertNull(Compare.line(med, 34, "MID", 130L, null));
-        assertNull(Compare.line(med, 26, "MID", 30L, null));
-        assertEquals("أسرع من ٩٠٪ من التلفزيونات المشابهة", Compare.line(med, 34, "MID", 10L, 0L));
     }
 
     // ------------------------------------------------------------ the contract copies and the tips' safety

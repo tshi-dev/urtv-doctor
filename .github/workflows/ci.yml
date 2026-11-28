@@ -37,7 +37,7 @@ jobs:
           node-version: "22"
       - name: the Apps Script endpoint, with a mock of the analysis provider
         run: node --test server/test/*.test.js
-      - name: tools (weekly summary input, medians)
+      - name: tools (weekly summary input)
         run: python3 -m unittest discover -s tools/tests -v
 
   android:

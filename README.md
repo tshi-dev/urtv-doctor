@@ -14,9 +14,8 @@ default in its decisions list is what this repository builds.
 - **Consent**, once: what goes, what never goes, and «يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه».
 - **Sent**: «وصل التقرير، شكرًا» and a big, readable **«رمز التقرير»** (`D-XXXX-XXXX`) to quote.
 - **Results**: one status per problem class («تمام», «فيه مشكلة ووصلنا تقريرك», «انحلّت في الإصدار X، حدّث»), problems first, and
-  «الحل المقترح» only from the 11 vetted tips. Above them, when there is one:
-  - the **re-check** line: what got better since the last run, «بعد التحديث تحسّن: …» when a version changed;
-  - the **comparison** line, «أسرع من ٦٠٪ من التلفزيونات المشابهة», from aggregated anonymous deciles (only when it is at least half).
+  «الحل المقترح» only from the 11 vetted tips. Above them, when there is one, the **re-check** line: what got better
+  since the last run, «بعد التحديث تحسّن: …» when a version changed.
 - **«تحليل»**: the overall answer, «نفحص أكثر…» while the investigation runs, then the tips.
 - **By phone**, when sending fails: a QR of the report for the share page, and «حاول مرة ثانية».
 
@@ -51,7 +50,7 @@ screen. The final verdict is a `known.json` cause id or `unknown`; the person on
 | `contract/` | shared by the app and the server: the report schema, allow-lists, tips, probes, known causes, classes, fixtures |
 | `server/` | the Apps Script endpoint (`src/*.gs`) and its Node tests with a mock of the Messages API |
 | `docs/` | [PRIVACY](docs/PRIVACY.md), [SETUP](docs/SETUP.md) for the owner, [PROTOCOL](docs/PROTOCOL.md), the phone share page |
-| `tools/` | generators (`gen_java.py`, `gen_server.py`), `weekly_input.py`, `medians.py`, the emulator driver, `jvm_test.sh` |
+| `tools/` | generators (`gen_java.py`, `gen_server.py`), `weekly_input.py`, the emulator driver, `jvm_test.sh` |
 | `.github/workflows/` | `ci` (every push), `emulator` (TV images 21, 26, 29, 34, key test over adb), `release` (tags) |
 
 ## Building and testing

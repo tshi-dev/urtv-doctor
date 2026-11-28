@@ -30,7 +30,6 @@ import java.util.concurrent.TimeUnit;
 import sa.urtv.doctor.core.Check;
 import sa.urtv.doctor.core.Classes;
 import sa.urtv.doctor.core.Codes;
-import sa.urtv.doctor.core.Compare;
 import sa.urtv.doctor.core.Digits;
 import sa.urtv.doctor.core.Json;
 import sa.urtv.doctor.core.Report;
@@ -59,7 +58,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     String sendState = "none";   // none, sending, sent, failed
     String analysisState = "none";   // none, probing, done, later
     private int probeRound;
-    String compareLine, recheckLine;
+    String recheckLine;
     private final List<Object> trail = new ArrayList<>();
 
     private TextView progressLine, keyPrompt, keyTimer;
@@ -227,7 +226,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         report = reply = analysis = null;
         sendState = "none";
         analysisState = "none";
-        compareLine = recheckLine = null;
+        recheckLine = null;
         trail.clear();
         showRunning(q);
         runner = new Runner(this, this, q);
@@ -526,7 +525,6 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         Config.put(this, "last_statuses", Json.write(new TreeMap<String, Object>(now)));
         Config.put(this, "last_versions", versions());
         showResults();
-        loadCompare();
         if (send) send(false);
     }
 
@@ -609,25 +607,6 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         return sb.toString();
     }
 
-    private void loadCompare() {
-        new Thread(() -> {
-            Net.Reply r = Net.get(Config.MEDIANS_URL, 6000, 64 * 1024);
-            if (r.status != 200) return;
-            try {
-                Map<String, Object> med = Json.obj(Json.parse(r.text()));
-                Check k2 = Rules.find(checks, "K2"), s7 = Rules.find(checks, "S7"), s1 = Rules.find(checks, "S1");
-                Long k2m = k2 == null || k2.raw == null || Json.l(k2.raw, "n", 0) == 0 ? null : Json.l(k2.raw, "median_ms", 0);
-                Long jank = s7 == null || s7.raw == null ? null : Json.l(s7.raw, "jank_pct", -1) < 0 ? null : Json.l(s7.raw, "jank_pct", -1);
-                String tier = s1 == null || s1.raw == null ? "MID" : Json.s(s1.raw, "tier");
-                String line = Compare.line(med, android.os.Build.VERSION.SDK_INT, tier, k2m, jank);
-                h.post(() -> {
-                    compareLine = line;
-                    if ("results".equals(screen) && line != null) showResults();
-                });
-            } catch (RuntimeException ignored) { }
-        }, "doctor-compare").start();
-    }
-
     private void logReport(Map<String, Object> r) {
         String s = Json.write(r);
         int n = (s.length() + 2999) / 3000;
@@ -649,7 +628,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         runner = new Runner(this, this, false);
         reply = null;
         analysis = null;
-        compareLine = recheckLine = null;
+        recheckLine = null;
         boolean wasSent = "yes".equals(Config.get(this, "last_sent"));
         sendState = wasSent ? "sent" : "none";
         analysisState = "none";
@@ -782,7 +761,6 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         String state = stateLine();
         if (state != null) main.addView(ui.text(state, 28, "probing".equals(analysisState) ? Ui.GOLD : Ui.DIM, false));
         if (recheckLine != null) main.addView(ui.text(recheckLine, 28, Ui.OK, false));
-        if (compareLine != null) main.addView(ui.text(compareLine, 28, Ui.DIM, false));
         View spacer = new View(this);
         main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(ui.compact ? 14 : 26)));
 

@@ -87,4 +87,4 @@ report from the link's fragment (never sent to Pages) and posts it to the endpoi
 ## 6. urtv-data files (optional)
 
 On the `data` branch of `tshi-dev/urtv-data`: `speed-512k.bin` (512 KB of random bytes, decision 12), the `endpoint` field of `release/doctor.json`,
-`doctor/medians.json` (from `tools/medians.py`, for the «how your TV compares» line) and `doctor/known-fixes.json` (later).
+and `doctor/known-fixes.json` (later).
