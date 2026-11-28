@@ -89,7 +89,7 @@ const k1 = r.checks.find((c) => c.id === "K1"), k2 = r.checks.find((c) => c.id =
 const keys = k1.raw.keys;
 let bad = [];
 for (const k of ["up", "down", "left", "right", "ok", "back"]) if (keys[k] !== "got") bad.push(k + "=" + keys[k]);
-// Home: «left» where the image's launcher takes it; some images ignore an adb HOME (the doctor then records «missing», rightly)
+// Home: left where the launcher of the image takes it; some images ignore an adb HOME (the doctor then records missing, rightly)
 if (!["left", "got", "missing"].includes(keys.home)) bad.push("home=" + keys.home);
 if (!k2.raw || k2.raw.n !== 30) bad.push("K2 n=" + (k2.raw && k2.raw.n));
 console.log("K1 " + k1.verdict + " " + JSON.stringify(keys) + " K2 " + k2.verdict + " " + JSON.stringify(k2.raw));
