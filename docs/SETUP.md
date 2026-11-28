@@ -22,7 +22,7 @@ The clicks, in the responses sheet:
 4. Give the URL to the app, one of:
    - the GitHub Actions variable `DOCTOR_ENDPOINT` of this repository (Settings → Secrets and variables → Actions → Variables): built
      into the next APK; or
-   - the file `doctor/endpoint.txt` on the `data` branch of `tshi-dev/urtv-data`, one line: read by the app at run time.
+   - the optional field `endpoint` of `release/doctor.json` on the `data` branch of `tshi-dev/urtv-data` (the same flag file UrTV's offer reads, written by its `tools/publish.py`): read by the app at run time; missing means no sending.
    The URL is not a secret.
 
 That is all for the first beta. The analysis stays off (rules only) until you add `ANTHROPIC_API_KEY` (section 2).
@@ -86,5 +86,5 @@ report from the link's fragment (never sent to Pages) and posts it to the endpoi
 
 ## 6. urtv-data files (optional)
 
-On the `data` branch of `tshi-dev/urtv-data`: `speed-512k.bin` (512 KB of random bytes, decision 12), `doctor/endpoint.txt`,
+On the `data` branch of `tshi-dev/urtv-data`: `speed-512k.bin` (512 KB of random bytes, decision 12), the `endpoint` field of `release/doctor.json`,
 `doctor/medians.json` (from `tools/medians.py`, for the «how your TV compares» line) and `doctor/known-fixes.json` (later).

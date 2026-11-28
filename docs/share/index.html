@@ -28,7 +28,7 @@
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);
-  const ENDPOINT_FILE = 'https://raw.githubusercontent.com/tshi-dev/urtv-data/data/doctor/endpoint.txt';
+  const ENDPOINT_FILE = 'https://raw.githubusercontent.com/tshi-dev/urtv-data/data/release/doctor.json';
   const frag = location.hash.startsWith('#d.') ? location.hash.substring(3) : '';
   if (!frag) { $('state').textContent = 'الرابط ناقص. صوّر الرمز من التلفزيون مرة ثانية.'; return; }
   let report;
@@ -51,7 +51,7 @@
     $('send').disabled = true;
     $('state').textContent = 'نرسل…';
     try {
-      const ep = (await (await fetch(ENDPOINT_FILE, { cache: 'no-store' })).text()).trim();
+      const ep = String(((await (await fetch(ENDPOINT_FILE, { cache: 'no-store' })).json()) || {}).endpoint || '');
       if (!ep.startsWith('https://script.google.com/macros/s/')) throw new Error('endpoint');
       const body = JSON.stringify({ op: 'report', report: report });
       let ok = false;

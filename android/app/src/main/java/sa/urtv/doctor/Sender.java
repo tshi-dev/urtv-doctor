@@ -28,15 +28,26 @@ final class Sender {
     String endpoint() {
         if (!BuildConfig.ENDPOINT.isEmpty()) return BuildConfig.ENDPOINT;
         String cached = Config.get(c, "endpoint");
-        Net.Reply r = Net.get(Config.ENDPOINT_FILE, 6000, 512);
+        Net.Reply r = Net.get(Config.ENDPOINT_FILE, 6000, 16 * 1024);
         if (r.status == 200) {
-            String t = r.text().trim();
-            if (t.startsWith("https://script.google.com/macros/s/") && t.length() < 200 && t.indexOf('\n') < 0) {
+            String t;
+            try {
+                t = Json.s(Json.obj(Json.parse(r.text())), "endpoint");
+            } catch (RuntimeException e) {
+                t = null;
+            }
+            if (validEndpoint(t)) {
                 Config.put(c, "endpoint", t);
                 return t;
             }
+            return null;   // the file answers and has no endpoint: no sending (a kept one is dropped too)
         }
-        return cached;
+        return cached;   // no answer: the last one known
+    }
+
+    static boolean validEndpoint(String t) {
+        return t != null && t.startsWith("https://script.google.com/macros/s/") && t.endsWith("/exec") && t.length() < 200
+            && t.indexOf('\n') < 0 && t.indexOf(' ') < 0;
     }
 
     private Map<String, Object> post(String ep, Map<String, Object> body, int timeoutMs) {
