@@ -712,7 +712,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         switch (tip) {
             case "wifi_weak": case "captive": case "wifi_rejoin": return new String[] {"افتح إعدادات الواي فاي", "android.settings.WIFI_SETTINGS"};
             case "clock_auto": return new String[] {"افتح إعدادات الوقت", "android.settings.DATE_SETTINGS"};
-            case "storage": return new String[] {"افتح إعدادات التطبيقات", "android.settings.MANAGE_APPLICATIONS_SETTINGS"};
+            case "storage": return new String[] {"افتح التطبيقات", "android.settings.MANAGE_APPLICATIONS_SETTINGS"};
             case "remote_pair": return new String[] {"افتح إعدادات الريموت", "android.settings.BLUETOOTH_SETTINGS"};
             default: return null;
         }
@@ -786,7 +786,11 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             if (!Classes.PROBLEM.equals(s) && !Classes.FIXED.equals(s)) continue;
             String under = null;
             if (Classes.FIXED.equals(s)) under = Classes.FIXED_LINE;
-            for (String t : tips) {
+            boolean onCard = false;
+            for (String f : found) if (cls.equals(classOfTip(f))) onCard = true;
+            // said once: what to do is on the card when the analysis found it; the row then keeps only its reason
+            if (onCard) under = "home".equals(cls) ? WIZARD_WHY : null;
+            else for (String t : tips) {
                 if (!cls.equals(classOfTip(t))) continue;
                 under = "wifi_rejoin".equals(t) ? WIZARD_WHY + "\n" + Tips.arShort(t) : Tips.arShort(t);
                 if (primaryTip == null && actionOf(t) != null) primaryTip = t;
@@ -819,7 +823,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         LinearLayout card = ui.column();
         card.setPadding(ui.px(32), ui.px(ui.compact ? 14 : 22), ui.px(32), ui.px(ui.compact ? 14 : 22));
         card.setBackground(Ui.round(Ui.ROW, ui.px(Ui.RADIUS)));
-        card.addView(ui.text("الحل لتلفزيونك", 32, Ui.GOLD, true));
+        card.addView(ui.text("الحل لتلفزيونك", 32, Ui.FG, true));
         for (String line : Fixes.lines(fixes)) {
             TextView t = ui.text(line, 28, Ui.FG, false);
             t.setPadding(0, ui.px(8), 0, 0);

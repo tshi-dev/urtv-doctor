@@ -3366,7 +3366,7 @@ var CONTRACT = {
   },
   {
    "ar": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
-   "ar_short": "الشبكة تطلب تسجيل دخول\nسجّل فيها من المتصفح، ثم افحص مرة ثانية",
+   "ar_short": "الشبكة تطلب تسجيل دخول\nسجّل من الصفحة اللي تطلع\nثم افحص مرة ثانية",
    "en": "The network asks you to sign in: sign in from the browser, then check again",
    "id": "captive",
    "when": "N2 FAIL"
@@ -3401,7 +3401,7 @@ var CONTRACT = {
   },
   {
    "ar": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
-   "ar_short": "طفّ التلفزيون من الفيش دقيقة\nثم شغّله وافحص مرة ثانية",
+   "ar_short": "افصل فيش التلفزيون دقيقة\nثم رجّعه وافحص مرة ثانية",
    "en": "Unplug the TV for a minute, plug it back in and check again",
    "id": "restart",
    "when": "S5, C1"
@@ -3415,7 +3415,7 @@ var CONTRACT = {
   },
   {
    "ar": "جرّب فلاشة نوعها FAT32",
-   "ar_short": "جرّب فلاشة نوعها FAT32",
+   "ar_short": "جرّب فلاشة ثانية نوعها FAT32",
    "en": "Try a FAT32 USB drive",
    "id": "usb_fat32",
    "when": "U1 unmountable"

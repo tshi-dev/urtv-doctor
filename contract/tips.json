@@ -13,7 +13,7 @@
    "ar": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
    "en": "The network asks you to sign in: sign in from the browser, then check again",
    "when": "N2 FAIL",
-   "ar_short": "الشبكة تطلب تسجيل دخول\nسجّل فيها من المتصفح، ثم افحص مرة ثانية"
+   "ar_short": "الشبكة تطلب تسجيل دخول\nسجّل من الصفحة اللي تطلع\nثم افحص مرة ثانية"
   },
   {
    "id": "clock_auto",
@@ -48,7 +48,7 @@
    "ar": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
    "en": "Unplug the TV for a minute, plug it back in and check again",
    "when": "S5, C1",
-   "ar_short": "طفّ التلفزيون من الفيش دقيقة\nثم شغّله وافحص مرة ثانية"
+   "ar_short": "افصل فيش التلفزيون دقيقة\nثم رجّعه وافحص مرة ثانية"
   },
   {
    "id": "remote_pair",
@@ -62,7 +62,7 @@
    "ar": "جرّب فلاشة نوعها FAT32",
    "en": "Try a FAT32 USB drive",
    "when": "U1 unmountable",
-   "ar_short": "جرّب فلاشة نوعها FAT32"
+   "ar_short": "جرّب فلاشة ثانية نوعها FAT32"
   },
   {
    "id": "usb_port",
