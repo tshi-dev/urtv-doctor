@@ -1,3 +1,3 @@
 # Screens
 
-From f4570b54a813bd41c24a29b2ff97d3d28455a10e on work/emulator (debug demo mode, made-up values, the open Plex font).
+From a0c197c0d0a5ee251807a1c48d156a1df5086c42 on work/emulator (debug demo mode, made-up values, the open Plex font).
