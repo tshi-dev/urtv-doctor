@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إرسال تقرير الفحص</title>
+<style>
+  :root { --fg:#f4f2ee; --dim:rgba(244,242,238,.7); --ok:#5fd38a; --bad:#ff6b5e; --bg:#100d0b; }
+  body { margin:0; padding:24px 16px; background:radial-gradient(ellipse at 85% 0%,#3b2a1c,var(--bg) 62%); background-color:var(--bg);
+         color:var(--fg); font:18px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh; box-sizing:border-box; }
+  main { max-width:560px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 8px; }
+  p { color:var(--dim); margin:8px 0; }
+  .code { direction:ltr; font:700 34px/1.2 ui-monospace,monospace; letter-spacing:.06em; margin:16px 0; }
+  button { width:100%; font:600 20px system-ui,sans-serif; padding:16px; border:0; border-radius:16px; background:#fff; color:#111; margin-top:16px; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <h1>إرسال تقرير الفحص</h1>
+  <p>هذا تقرير «فحص تلفزيونك» من تلفزيونك. ما فيه اسم الشبكة ولا أي عنوان ولا حسابات. يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه.</p>
+  <div class="code" id="code"></div>
+  <p id="what"></p>
+  <button id="send" hidden>أرسل</button>
+  <p id="state"></p>
+</main>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const ENDPOINT_FILE = 'https://raw.githubusercontent.com/tshi-dev/urtv-data/data/doctor/endpoint.txt';
+  const frag = location.hash.startsWith('#d.') ? location.hash.substring(3) : '';
+  if (!frag) { $('state').textContent = 'الرابط ناقص. صوّر الرمز من التلفزيون مرة ثانية.'; return; }
+  let report;
+  try {
+    const b64 = frag.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((frag.length + 3) % 4);
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    report = JSON.parse(await new Response(stream).text());
+  } catch (e) {
+    $('state').textContent = 'ما قدرنا نقرأ التقرير من الرابط. جرّب متصفح ثاني.'; return;
+  }
+  const C = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  let v = parseInt(String(report.hash || '').substring(0, 10), 16), c = '';
+  for (let i = 0; i < 8; i++) { c = C[v % 32] + c; v = Math.floor(v / 32); }
+  $('code').textContent = 'D-' + c.substring(0, 4) + '-' + c.substring(4);
+  const fails = (report.checks || []).filter((x) => x.verdict === 'FAIL').length;
+  $('what').textContent = (report.tv ? report.tv.maker + ' ' + report.tv.model + '، ' : '') + 'فيه ' + fails + ' مشكلة.';
+  $('send').hidden = false;
+  $('send').onclick = async () => {
+    $('send').disabled = true;
+    $('state').textContent = 'نرسل…';
+    try {
+      const ep = (await (await fetch(ENDPOINT_FILE, { cache: 'no-store' })).text()).trim();
+      if (!ep.startsWith('https://script.google.com/macros/s/')) throw new Error('endpoint');
+      const body = JSON.stringify({ op: 'report', report: report });
+      let ok = false;
+      try {
+        const a = await (await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body })).json();
+        ok = !!a.ok;
+        if (!ok) throw new Error(a.error || 'refused');
+      } catch (e) {
+        if (String(e.message).match(/^[a-z_]+$/)) throw e;
+        await fetch(ep, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+        ok = true;
+      }
+      $('state').className = 'ok';
+      $('state').textContent = 'وصل التقرير، شكرًا.';
+    } catch (e) {
+      $('state').className = 'bad';
+      $('state').textContent = 'ما وصل التقرير. جرّب بعد شوي.';
+      $('send').disabled = false;
+    }
+  };
+})();
+</script>
+</body>
+</html>

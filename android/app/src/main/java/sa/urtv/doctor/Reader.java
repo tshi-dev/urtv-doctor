@@ -669,6 +669,7 @@ final class Reader {
         Map<String, Object> m = m();
         Long to = null;
         try { to = (long) Settings.System.getInt(c.getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT); } catch (Exception ignored) { }
+        if (to != null) to = Math.max(-1L, Math.min(to, 1_000_000_000L));   // «never» is often Integer.MAX_VALUE: the schema's ceiling stands for it
         m.put("timeout_ms", to);
         Integer en = secureInt("screensaver_enabled");
         m.put("enabled", en == null ? null : (long) en);

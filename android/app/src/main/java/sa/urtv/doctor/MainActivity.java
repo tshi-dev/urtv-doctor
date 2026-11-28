@@ -100,7 +100,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
-        if ("keys".equals(screen) && keys != null) {
+        if ("keys".equals(screen) && keys != null && "home".equals(keys.stepName()) && !keys.k2Phase) {
             keys.left();
             Config.log("key home left");
         }
@@ -112,6 +112,10 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     @Override
     protected void onStop() {
         super.onStop();
+        if ("keys".equals(screen) && keys != null && "home".equals(keys.stepName()) && !keys.k2Phase) {
+            keys.left();   // the system took Home and our screen went away
+            Config.log("key home left");
+        }
         synchronized (stopLock) {
             stoppedAt = SystemClock.uptimeMillis();
             stopLock.notifyAll();

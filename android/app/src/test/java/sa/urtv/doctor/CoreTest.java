@@ -216,6 +216,12 @@ public class CoreTest {
         assertTrue(Rules.localTips(l, "wizard_owns_home", true, true).contains("wifi_rejoin"));
         assertFalse(Rules.localTips(l, "wizard_owns_home", true, false).contains("wifi_rejoin"));
         for (String[] c : Classes.ALL) for (String id : c[3].split(" ")) assertTrue(id, Report.ALL.contains(id));
+        List<Object> cj = Json.arr(TestFiles.json("contract/classes.json").get("classes"));
+        assertEquals(cj.size(), Classes.ALL.length);
+        for (int i = 0; i < cj.size(); i++) {
+            assertEquals(Json.obj(cj.get(i)).get("id"), Classes.ALL[i][0]);
+            assertEquals(String.join(" ", (List) Json.arr(Json.obj(cj.get(i)).get("checks"))), Classes.ALL[i][3]);
+        }
         assertEquals(34, Report.ALL.size());
     }
 

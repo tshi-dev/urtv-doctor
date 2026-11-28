@@ -17,10 +17,25 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: generated files are fresh (Java lists, manifest)
-        run: python3 tools/gen_java.py --check
+      - name: generated files are fresh (Java lists, manifest, the server's contract)
+        run: |
+          python3 tools/gen_java.py --check
+          python3 tools/gen_server.py --check
       - name: JVM tests without Gradle (core, probes, contract)
         run: tools/jvm_test.sh
+
+  server:
+    name: server and tools tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: the Apps Script endpoint, with a mock of the analysis provider
+        run: node --test server/test/*.test.js
+      - name: tools (weekly summary input, medians)
+        run: python3 -m unittest discover -s tools/tests -v
 
   android:
     name: build the APK

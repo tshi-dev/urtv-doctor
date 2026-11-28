@@ -3,6 +3,7 @@
 # with adb key presses, then checks the report from logcat against the schema and the hash (tools/check_report.js), and the
 # key test's results. Usage: tools/emu_check.sh <apk> <out-dir>
 set -uo pipefail
+trap 'rc=$?; if [ $rc -ne 0 ]; then echo "[emu] failed, the doctor log:"; adb logcat -d -s UrTVDoctor:I 2>/dev/null | grep -v report-part | tail -120; fi' EXIT
 APK="$1"
 OUT="${2:-emu-out}"
 mkdir -p "$OUT"
