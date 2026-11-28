@@ -207,8 +207,10 @@ public class CoreTest {
         fx.put("wifi", "4.4.1");
         assertEquals(Classes.FIXED, Classes.statuses(l, fx).get("wifi"));
         assertEquals("فيها مشكلة", Classes.words(Classes.FIXED));
-        assertEquals("فيه شيئين يبيلهم انتباه، والباقي تمام", Classes.summary(2));
+        assertEquals("فيه شيئين يبيلهم انتباه", Classes.summary(2));
         assertEquals("٨ أشياء تمام", Classes.okLine(8));
+        assertEquals("١١ شي تمام", Classes.okLine(11));
+        assertEquals("فيه ٣ أشياء تبيلها انتباه", Classes.summary(3));
         Map<String, String> now = new TreeMap<>(st);
         now.put("wifi", Classes.OK);
         assertEquals(Arrays.asList("wifi"), Classes.compare(st, now).get("better"));
@@ -268,10 +270,13 @@ public class CoreTest {
         for (int i = 0; i < Tips.IDS.length; i++) {
             for (String bad : NEVER_IN_A_TIP) {
                 assertFalse(Tips.IDS[i] + " says " + bad, Tips.AR[i].contains(bad));
+                assertFalse(Tips.IDS[i] + " (short) says " + bad, Tips.AR_SHORT[i].contains(bad));
                 assertFalse(Tips.IDS[i] + " says " + bad, Tips.EN[i].toLowerCase(Locale.ROOT).contains(bad.toLowerCase(Locale.ROOT)));
             }
             assertFalse("no «·» on screen", Tips.AR[i].contains("·"));
         }
         assertTrue("wifi_rejoin keeps its guard", Tips.ar("wifi_rejoin").startsWith("إذا تعرف كلمة سر الواي فاي"));
+        assertTrue("and in its short words", Tips.arShort("wifi_rejoin").startsWith("إذا تعرف كلمة سر الواي فاي"));
+        for (String s : Tips.AR_SHORT) assertFalse("no menu path in the short words: " + s, s.contains("←"));
     }
 }

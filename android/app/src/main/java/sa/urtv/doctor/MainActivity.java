@@ -63,6 +63,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     private final List<Object> trail = new ArrayList<>();
 
     private TextView progressLine, keyPrompt, keyTimer;
+    private View progressFill;
     private LinearLayout keyGrid;
     private FrameLayout workArea;
     private volatile boolean running;
@@ -169,7 +170,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         clear("start");
         LinearLayout col = page();
         col.addView(ui.title("فحص تلفزيونك"));
-        col.addView(ui.line("شكرًا إنك تساعدنا نحسّن UrTV."));
+        col.addView(ui.line("شكرًا إنك تساعدنا نحسّن تلفزيونك."));
         col.addView(ui.line("ياخذ دقيقة، وما نغيّر شي في التلفزيون."));
         if (android.os.Build.VERSION.SDK_INT < 26) col.addView(ui.line("تلفزيونك أقدم من اللي يحتاجه UrTV، بس نقدر نفحصه."));
         LinearLayout b = buttons(col);
@@ -193,19 +194,27 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             "التفاصيل: github.com/tshi-dev/urtv-doctor",
         };
         for (String l : lines) col.addView(ui.line(l));
+        LinearLayout toggle = sendRow();
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ui.px(900), Ui.WRAP);
+        tp.topMargin = ui.px(36);
+        col.addView(toggle, tp);
         LinearLayout b = buttons(col);
         TextView done = add(b, ui.button("تم", true, v -> showStart()));
-        final TextView send = add(b, ui.button(sendWords(Config.sendConsent(this)), false, null));
-        send.setOnClickListener(v -> {
-            Boolean now = Config.sendConsent(this);
-            Config.sendConsent(this, now == null || !now);
-            send.setText(sendWords(Config.sendConsent(this)));
-        });
         done.requestFocus();
     }
 
-    static String sendWords(Boolean send) {
-        return Boolean.TRUE.equals(send) ? "إرسال التقرير: مفعّل" : "إرسال التقرير: متوقف";
+    /** «إرسال التقرير» as an on/off row, as in UrTV's settings: its name, then «مفعّل» in green or «متوقف» */
+    private LinearLayout sendRow() {
+        boolean on = Boolean.TRUE.equals(Config.sendConsent(this));
+        final LinearLayout r = ui.readRow("إرسال التقرير", on ? "مفعّل" : "متوقف", on ? Ui.OK : Ui.GREY, null);
+        r.setOnClickListener(v -> {
+            Config.sendConsent(this, !Boolean.TRUE.equals(Config.sendConsent(this)));
+            showPrivacy();
+            View again = root.findViewWithTag("send-row");
+            if (again != null) again.requestFocus();
+        });
+        r.setTag("send-row");
+        return r;
     }
 
     // ------------------------------------------------------------ the automatic checks
@@ -237,9 +246,14 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         LinearLayout col = page();
         col.addView(ui.title("نفحص تلفزيونك…"));
         progressLine = ui.text("", 30, Ui.GOLD, false);
-        progressLine.setPadding(0, ui.px(24), 0, ui.px(8));
+        progressLine.setPadding(0, ui.px(24), 0, ui.px(16));
         col.addView(progressLine);
-        col.addView(ui.line(q ? "ياخذ نص دقيقة." : "ياخذ دقيقة، وبعدها نجرّب أزرار الريموت معك."));
+        FrameLayout track = new FrameLayout(this);
+        track.setBackground(Ui.round(Ui.ROW, ui.px(4)));
+        progressFill = new View(this);
+        progressFill.setBackground(Ui.round(Ui.GOLD, ui.px(4)));
+        track.addView(progressFill, new FrameLayout.LayoutParams(0, Ui.MATCH, Gravity.START));
+        col.addView(track, new LinearLayout.LayoutParams(ui.px(900), ui.px(8)));
         workArea = new FrameLayout(this);
         col.addView(workArea, new LinearLayout.LayoutParams(Ui.MATCH, ui.px(320)));
     }
@@ -248,7 +262,12 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     public void progress(String line, int done, int total) {
         h.post(() -> {
             if (progressLine != null && "running".equals(screen)) {
-                progressLine.setText(line.isEmpty() ? "خلصنا" : Digits.of((done + 1) + " من " + total) + "   " + line + "…");
+                progressLine.setText(line.isEmpty() ? "خلصنا" : line + "…");
+                if (progressFill != null) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) progressFill.getLayoutParams();
+                    lp.width = ui.px(900) * Math.min(total, done + 1) / Math.max(1, total);
+                    progressFill.setLayoutParams(lp);
+                }
             }
         });
     }
@@ -437,13 +456,12 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             String st = e.getValue();
             boolean current = i == keys.step;
             int color = "got".equals(st) || "left".equals(st) ? Ui.OK : "missing".equals(st) ? Ui.BAD : current ? Ui.GOLD : Ui.GREY;
-            String words = "got".equals(st) || "left".equals(st) ? "وصل" : "missing".equals(st) ? "ما وصل" : "skipped".equals(st) ? "تخطّينا" : current ? "ننتظر" : "";
+            String words = "got".equals(st) || "left".equals(st) ? "وصل" : "missing".equals(st) ? "ما وصل" : "skipped".equals(st) ? "تخطّينا" : "";
             LinearLayout row = ui.row(KeyTest.NAMES_AR[i], words, color, null);
             row.setPadding(ui.px(24), ui.px(8), ui.px(24), ui.px(8));
             if (current) {
                 row.setBackground(Ui.round(Ui.FOCUS, ui.px(Ui.RADIUS)));
                 ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0)).setTextColor(Ui.ON_FOCUS);
-                ((TextView) row.findViewWithTag("status")).setTextColor(0xFF7A5A12);
             }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.WRAP, 1);
             p.setMarginEnd(ui.px(14));
@@ -555,8 +573,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         LinearLayout col = page();
         col.addView(ui.title("نرسل تقرير الفحص؟"));
         col.addView(ui.line("يروح: نوع التلفزيون ونتيجة الفحص."));
-        col.addView(ui.line("ما يروح أبد: اسم الواي فاي، حساباتك، موقعك، أو أي شي تكتبه."));
-        col.addView(ui.line("يقرأه برنامج عند شركة نتعامل معها عشان نلقى السبب أسرع."));
+        col.addView(ui.line("ما يروح أبد اسم الواي فاي أو حساباتك أو موقعك أو أي شي تكتبه؛ ويقرأه برنامج عند شركة نتعامل معها عشان نلقى السبب أسرع."));
         LinearLayout b = buttons(col);
         TextView yes = add(b, ui.button("إرسال", true, v -> {
             Config.sendConsent(this, true);
@@ -733,7 +750,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     }
 
     /** the HOME row's reason, said before its step (the reviewer's point 7) */
-    static final String WIZARD_WHY = "إعداد التلفزيون الأول ماسك الواي فاي، وهو اللي يوقف زر الرئيسية.";
+    static final String WIZARD_WHY = "إعداد التلفزيون الأول ماسك الواي فاي، فيوقف زر الرئيسية.";
 
     // ------------------------------------------------------------ the result (mockups 03, 07 and 08 in one screen)
 
@@ -770,6 +787,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(ui.compact ? 14 : 26)));
 
         String primaryTip = null;
+        boolean rejoin = false;
         for (Map.Entry<String, String> e : st.entrySet()) {
             String cls = e.getKey(), s = e.getValue();
             if (!Classes.PROBLEM.equals(s) && !Classes.FIXED.equals(s)) continue;
@@ -777,15 +795,26 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             if (Classes.FIXED.equals(s)) under = Classes.FIXED_LINE;
             for (String t : tips) {
                 if (!cls.equals(classOfTip(t))) continue;
-                under = ("wifi_rejoin".equals(t) ? WIZARD_WHY + "\n" : "") + Tips.ar(t);
+                if ("wifi_rejoin".equals(t)) {
+                    under = WIZARD_WHY;
+                    rejoin = true;
+                } else under = actionOf(t) != null ? Tips.arShort(t) : Tips.ar(t);
                 if (primaryTip == null && actionOf(t) != null) primaryTip = t;
                 break;
             }
-            main.addView(ui.readRow(Classes.ar(cls), Classes.words(s), Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 8 : 12));
+            main.addView(ui.readRow(Classes.ar(cls), null, Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 8 : 12));
         }
         int unknown = 0;
         for (String s : st.values()) if (Classes.UNKNOWN.equals(s)) unknown++;
         if (ok > 0) main.addView(ui.readRow(Classes.okLine(ok), null, Ui.OK, null), ui.lp(Ui.MATCH, Ui.WRAP, 12));
+        if (rejoin) {
+            TextView h = ui.text(Tips.arShort("wifi_rejoin").split("،")[0] + ":", 28, Ui.FG, true);
+            h.setPadding(0, ui.px(10), 0, 0);
+            main.addView(h);
+            main.addView(ui.line(Digits.of("1") + ". افتح إعدادات الواي فاي"));
+            main.addView(ui.line(Digits.of("2") + ". انسَ الشبكة"));
+            main.addView(ui.line(Digits.of("3") + ". اتصل فيها مرة ثانية"));
+        }
         if (unknown > 0) main.addView(ui.text(unknown == 1 ? "وشي واحد ما قدرنا نفحصه في هذا التلفزيون." : "و" + Digits.of(unknown) + " أشياء ما قدرنا نفحصها في هذا التلفزيون.", 26, Ui.FAINT, false));
 
         LinearLayout side = ui.column();
@@ -822,7 +851,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         clear("sent");
         LinearLayout col = page();
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView title = ui.title("وصل التقرير، شكرًا");
+        TextView title = ui.title("وصلنا تقريرك، شكرًا");
         title.setGravity(Gravity.CENTER);
         col.addView(title);
         TextView sub = ui.line("إذا كلّمتنا، قل لنا رقم التقرير:");

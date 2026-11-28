@@ -3359,66 +3359,77 @@ var CONTRACT = {
  "tips": [
   {
    "ar": "الواي فاي ضعيف عند التلفزيون: قرّب الراوتر، أو وصّل سلك إنترنت",
+   "ar_short": "الواي فاي ضعيف عند التلفزيون: قرّب الراوتر، أو وصّل سلك إنترنت",
    "en": "The Wi-Fi is weak at the TV: move the router closer, or plug in a network cable",
    "id": "wifi_weak",
    "when": "N1 WARN/FAIL"
   },
   {
    "ar": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
+   "ar_short": "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
    "en": "The network asks you to sign in: sign in from the browser, then check again",
    "id": "captive",
    "when": "N2 FAIL"
   },
   {
    "ar": "شغّل «الوقت التلقائي» من إعدادات التلفزيون ← التاريخ والوقت",
+   "ar_short": "شغّل «الوقت التلقائي»",
    "en": "Turn on automatic time in the TV's settings, date and time",
    "id": "clock_auto",
    "when": "T1 FAIL with auto_time 0"
   },
   {
    "ar": "المساحة شبه خلصت: احذف تطبيقات ما تستخدمها من إعدادات التلفزيون ← التطبيقات",
+   "ar_short": "المساحة شبه خلصت: احذف تطبيقات ما تستخدمها",
    "en": "Storage is almost full: remove apps you don't use from the TV's settings, apps",
    "id": "storage",
    "when": "S4 WARN/FAIL"
   },
   {
    "ar": "حدّث تلفزيونك: الإعدادات ← حول والتحديث ← تحديث تلفزيوني",
+   "ar_short": "حدّث تلفزيونك",
    "en": "Update UrTV: settings, about and update, update",
    "id": "update",
    "when": "A1 behind, or a fixed_in"
   },
   {
    "ar": "شغّل «الوضع الخفيف»: الإعدادات ← حول والتحديث ← الوضع الخفيف",
+   "ar_short": "شغّل «الوضع الخفيف»",
    "en": "Turn on light mode: settings, about and update, light mode",
    "id": "lite_on",
    "when": "S1 WARN with UrTV"
   },
   {
    "ar": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
+   "ar_short": "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
    "en": "Unplug the TV for a minute, plug it back in and check again",
    "id": "restart",
    "when": "S5, C1"
   },
   {
    "ar": "غيّر بطاريات الريموت، أو اربطه من جديد من إعدادات التلفزيون ← الريموت",
+   "ar_short": "غيّر بطاريات الريموت، أو اربطه من جديد",
    "en": "Change the remote's batteries, or pair it again in the TV's settings, remote",
    "id": "remote_pair",
    "when": "K1 FAIL with K3 external"
   },
   {
    "ar": "جرّب فلاشة نوعها FAT32",
+   "ar_short": "جرّب فلاشة نوعها FAT32",
    "en": "Try a FAT32 USB drive",
    "id": "usb_fat32",
    "when": "U1 unmountable"
   },
   {
    "ar": "جرّب منفذ USB ثاني",
+   "ar_short": "جرّب منفذ USB ثاني",
    "en": "Try another USB port",
    "id": "usb_port",
    "when": "U1 none seen"
   },
   {
    "ar": "إذا تعرف كلمة سر الواي فاي: من إعدادات التلفزيون انسَ الشبكة واتصل فيها مرة ثانية",
+   "ar_short": "إذا تعرف كلمة سر الواي فاي، انسَ الشبكة واتصل فيها مرة ثانية",
    "en": "If you know the Wi-Fi password: in the TV's settings forget the network and join it again",
    "id": "wifi_rejoin",
    "when": "home_cause wizard_owns_home"

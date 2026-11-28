@@ -91,16 +91,18 @@ public final class Classes {
     /** the one sentence at the top of the result */
     public static String summary(int problems) {
         if (problems == 0) return "تلفزيونك تمام";
-        if (problems == 1) return "فيه شي واحد يبيله انتباه، والباقي تمام";
-        if (problems == 2) return "فيه شيئين يبيلهم انتباه، والباقي تمام";
-        return "فيه " + Digits.of(problems) + " أشياء تبيلها انتباه، والباقي تمام";
+        if (problems == 1) return "فيه شي واحد يبيله انتباه";
+        if (problems == 2) return "فيه شيئين يبيلهم انتباه";
+        if (problems <= 10) return "فيه " + Digits.of(problems) + " أشياء تبيلها انتباه";
+        return "فيه " + Digits.of(problems) + " شي يبيله انتباه";   // the singular after ten
     }
 
     /** the folded line of the rows that are fine */
     public static String okLine(int n) {
         if (n == 1) return "شي واحد تمام";
         if (n == 2) return "شيئين تمام";
-        return Digits.of(n) + " أشياء تمام";
+        if (n <= 10) return Digits.of(n) + " أشياء تمام";
+        return Digits.of(n) + " شي تمام";   // the singular after ten
     }
 
     /** the classes whose status got better or worse since the last run (the re-check after an update) */

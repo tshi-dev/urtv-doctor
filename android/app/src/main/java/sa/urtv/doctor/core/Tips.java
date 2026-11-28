@@ -25,6 +25,20 @@ public final class Tips {
         "إذا تعرف كلمة سر الواي فاي: من إعدادات التلفزيون انسَ الشبكة واتصل فيها مرة ثانية",
     };
 
+    public static final String[] AR_SHORT = {
+        "الواي فاي ضعيف عند التلفزيون: قرّب الراوتر، أو وصّل سلك إنترنت",
+        "الشبكة تطلب تسجيل دخول: سجّل فيها من المتصفح ثم افحص مرة ثانية",
+        "شغّل «الوقت التلقائي»",
+        "المساحة شبه خلصت: احذف تطبيقات ما تستخدمها",
+        "حدّث تلفزيونك",
+        "شغّل «الوضع الخفيف»",
+        "طفّ التلفزيون من الفيش دقيقة، ثم شغّله وافحص مرة ثانية",
+        "غيّر بطاريات الريموت، أو اربطه من جديد",
+        "جرّب فلاشة نوعها FAT32",
+        "جرّب منفذ USB ثاني",
+        "إذا تعرف كلمة سر الواي فاي، انسَ الشبكة واتصل فيها مرة ثانية",
+    };
+
     public static final String[] EN = {
         "The Wi-Fi is weak at the TV: move the router closer, or plug in a network cable",
         "The network asks you to sign in: sign in from the browser, then check again",
@@ -42,6 +56,12 @@ public final class Tips {
     /** the words for a tip id, or null for an id we do not know (never shown then) */
     public static String ar(String id) {
         for (int i = 0; i < IDS.length; i++) if (IDS[i].equals(id)) return AR[i];
+        return null;
+    }
+
+    /** the short words, beside a button that opens the right screen */
+    public static String arShort(String id) {
+        for (int i = 0; i < IDS.length; i++) if (IDS[i].equals(id)) return AR_SHORT[i];
         return null;
     }
 
