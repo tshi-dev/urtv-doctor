@@ -829,7 +829,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             t.setPadding(0, ui.px(8), 0, 0);
             card.addView(t);
         }
-        card.setFocusable(true);
+        // read-only words, not a control: focus goes from the card's button to the rows, never to a box with no focus look
         return card;
     }
 
