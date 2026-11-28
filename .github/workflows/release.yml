@@ -67,14 +67,33 @@ jobs:
             echo "signed=debug" >> "$GITHUB_OUTPUT"
             echo "::warning::No DOCTOR_KEYSTORE_B64 secret: this build is debug-signed."
           fi
-      # Until the owner's release key exists: one debug key kept in the Actions cache, so the beta builds share a signer and
-      # each one installs over the last (a key made fresh on every runner would not). It is a debug key, never the release key.
-      - name: the shared debug key (until the release key exists)
+      # Until the owner's release key exists: one debug keystore of our own, made once and kept in the Actions cache (made on main,
+      # so every later run can restore it), so the beta builds share a signer and each installs over the last. It is a debug key,
+      # never the release key; android/debug-cert.txt pins its certificate and the release fails if it ever changes.
+      - name: restore the shared debug key
         if: ${{ steps.key.outputs.signed == 'debug' }}
-        uses: actions/cache@v4
+        id: dk
+        uses: actions/cache/restore@v4
         with:
-          path: ~/.android/debug.keystore
-          key: doctor-debug-keystore-v1
+          path: ~/doctor-debug.jks
+          key: doctor-debug-jks-v2
+      - name: make the shared debug key (first run only)
+        if: ${{ steps.key.outputs.signed == 'debug' && steps.dk.outputs.cache-hit != 'true' }}
+        run: |
+          keytool -genkeypair -noprompt -keystore ~/doctor-debug.jks -storepass doctor-debug -keypass doctor-debug \
+            -alias doctor-debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=urtv-doctor debug"
+      - name: save the shared debug key
+        if: ${{ steps.key.outputs.signed == 'debug' && steps.dk.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/doctor-debug.jks
+          key: doctor-debug-jks-v2
+      - name: sign with it
+        if: ${{ steps.key.outputs.signed == 'debug' }}
+        run: |
+          echo "DOCTOR_KEYSTORE_FILE=$HOME/doctor-debug.jks" >> "$GITHUB_ENV"
+          echo "DOCTOR_KEYSTORE_PASS=doctor-debug" >> "$GITHUB_ENV"
+          echo "DOCTOR_KEYSTORE_ALIAS=doctor-debug" >> "$GITHUB_ENV"
       - name: build
         working-directory: android
         env:
@@ -82,9 +101,9 @@ jobs:
           DOCTOR_CHANNEL: ${{ steps.ch.outputs.channel }}
           DOCTOR_ENDPOINT: ${{ vars.DOCTOR_ENDPOINT }}
           DOCTOR_PINNED_CERTS: ${{ vars.DOCTOR_PINNED_CERTS }}
-          DOCTOR_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
-          DOCTOR_KEYSTORE_PASS: ${{ secrets.DOCTOR_KEYSTORE_PASS }}
-          DOCTOR_KEYSTORE_ALIAS: ${{ secrets.DOCTOR_KEYSTORE_ALIAS }}
+          DOCTOR_KEYSTORE_FILE: ${{ steps.key.outputs.file || env.DOCTOR_KEYSTORE_FILE }}
+          DOCTOR_KEYSTORE_PASS: ${{ secrets.DOCTOR_KEYSTORE_PASS || env.DOCTOR_KEYSTORE_PASS }}
+          DOCTOR_KEYSTORE_ALIAS: ${{ secrets.DOCTOR_KEYSTORE_ALIAS || env.DOCTOR_KEYSTORE_ALIAS }}
         run: ./gradlew --no-daemon testReleaseUnitTest assembleRelease
       - name: the APK, its size and its certificate
         id: apk
