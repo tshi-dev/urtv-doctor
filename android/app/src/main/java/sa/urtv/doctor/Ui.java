@@ -52,7 +52,7 @@ final class Ui {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
         t.setTextColor(color);
-        t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setTypeface(bold ? Fonts.bold : Fonts.regular);
         t.setTextDirection(View.TEXT_DIRECTION_ANY_RTL);
         t.setLineSpacing(0, 1.25f);
         return t;

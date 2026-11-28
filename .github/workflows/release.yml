@@ -24,8 +24,24 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      FONTS_TOKEN: ${{ secrets.FONTS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      # Thmanyah's licence allows its files only inside a built product: they live in the private tshi-dev/urtv-fonts and are put
+      # in place here (the player's way), never committed. Without the secret FONTS_TOKEN the open IBM Plex Sans Arabic is used.
+      - uses: actions/checkout@v4
+        if: ${{ env.FONTS_TOKEN != '' }}
+        with:
+          repository: tshi-dev/urtv-fonts
+          token: ${{ secrets.FONTS_TOKEN }}
+          path: .fonts-private
+      - name: private fonts
+        if: ${{ env.FONTS_TOKEN != '' }}
+        run: |
+          cp .fonts-private/android/*.otf android/app/src/main/assets/fonts/
+          echo "Thmanyah pulled: $(ls android/app/src/main/assets/fonts | tr '\n' ' ')"
+          rm -rf .fonts-private
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -80,7 +96,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CH: ${{ steps.ch.outputs.channel }}
         run: |
-          notes="فحص تلفزيونك ${{ steps.apk.outputs.version }} (build ${{ steps.ch.outputs.build }}), ${{ steps.key.outputs.signed }}-signed, certificate SHA-256 ${{ steps.apk.outputs.cert }}, from ${GITHUB_SHA::7}."
+          font=$([ -n "$FONTS_TOKEN" ] && echo Thmanyah || echo "IBM Plex Sans Arabic")
+          notes="font $font. فحص تلفزيونك ${{ steps.apk.outputs.version }} (build ${{ steps.ch.outputs.build }}), ${{ steps.key.outputs.signed }}-signed, certificate SHA-256 ${{ steps.apk.outputs.cert }}, from ${GITHUB_SHA::7}."
           if ! gh release view "$CH" >/dev/null 2>&1; then
             pre=""; [ "$CH" = "doctor-beta" ] && pre="--prerelease"
             gh release create "$CH" --target "$GITHUB_SHA" --title "$CH" --notes "$notes" $pre

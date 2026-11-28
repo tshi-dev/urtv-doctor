@@ -11,3 +11,6 @@ node_modules/
 __pycache__/
 *.pyc
 .env
+# Thmanyah: put into assets at build time by CI from the private tshi-dev/urtv-fonts; never committed (its licence)
+android/app/src/main/assets/fonts/Thmanyah*
+.fonts-private/

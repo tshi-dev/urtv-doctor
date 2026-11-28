@@ -17,6 +17,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: no private font file is ever in the repository
+        run: |
+          if git ls-files | grep -i -E 'thmanyah'; then echo "::error::Thmanyah must never be committed"; exit 1; fi
       - name: generated files are fresh (Java lists, manifest, the server's contract)
         run: |
           python3 tools/gen_java.py --check
@@ -41,8 +44,24 @@ jobs:
     name: build the APK
     runs-on: ubuntu-latest
     needs: logic
+    env:
+      FONTS_TOKEN: ${{ secrets.FONTS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      # Thmanyah's licence allows its files only inside a built product: they live in the private tshi-dev/urtv-fonts and are put
+      # in place here (the player's way), never committed. Without the secret FONTS_TOKEN the open IBM Plex Sans Arabic is used.
+      - uses: actions/checkout@v4
+        if: ${{ env.FONTS_TOKEN != '' }}
+        with:
+          repository: tshi-dev/urtv-fonts
+          token: ${{ secrets.FONTS_TOKEN }}
+          path: .fonts-private
+      - name: private fonts
+        if: ${{ env.FONTS_TOKEN != '' }}
+        run: |
+          cp .fonts-private/android/*.otf android/app/src/main/assets/fonts/
+          echo "Thmanyah pulled: $(ls android/app/src/main/assets/fonts | tr '\n' ' ')"
+          rm -rf .fonts-private
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,7 +79,9 @@ jobs:
             s=$(stat -c %s "$f"); echo "$f $s bytes"
             [ "$s" -le 2097152 ] || { echo "over 2 MB"; exit 1; }
           done
+      # anyone signed in can download a public repository's artifacts: upload only builds without the private fonts
       - uses: actions/upload-artifact@v4
+        if: ${{ env.FONTS_TOKEN == '' }}
         with:
           name: urtv-doctor-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk

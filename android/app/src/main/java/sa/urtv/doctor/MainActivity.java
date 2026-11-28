@@ -72,6 +72,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Fonts.init(this);
         ui = new Ui(this);
         root = ui.root();
         setContentView(root);

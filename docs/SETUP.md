@@ -65,6 +65,13 @@ apps if you want A1 to count them as ours; otherwise set the variable `DOCTOR_PI
 Debug builds are signed by a key made on each CI runner, so a newer debug APK cannot install over an older one: uninstall first
 (`adb uninstall sa.urtv.doctor`, or the TV's Apps settings).
 
+## 3b. The UI font
+
+As in UrTV's player: add the repository secret `FONTS_TOKEN` (the same read token for the private `tshi-dev/urtv-fonts` the player
+uses). With it, CI puts Thmanyah into the APK at build time and uploads no build artifact (a public repository's artifacts can be
+downloaded by anyone signed in); the release APK carries it as a built product. Without it, the app uses IBM Plex Sans Arabic, which
+is in this repository under its open licence (`licenses/`). CI fails if a Thmanyah file is ever committed.
+
 ## 4. Releases
 
 - `doctor-beta`: push a tag `doctor-v1.0.0-beta.N`, or run the **release** workflow by hand with channel `doctor-beta`.
