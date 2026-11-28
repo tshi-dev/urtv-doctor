@@ -1,0 +1,74 @@
+plugins {
+    id "com.android.application"
+}
+
+// Its own version (android/VERSION) and build number, released on its own tags (doctor-latest, doctor-beta).
+def doctorVersion = rootProject.file("VERSION").text.trim()
+def env = { String k -> (System.getenv(k) ?: "").trim() }
+def buildNumber = env("DOCTOR_BUILD") ? env("DOCTOR_BUILD").toInteger() : 1
+// The release key (CI secrets DOCTOR_KEYSTORE_B64/PASS/ALIAS, decoded to a file by the workflow). Without it: debug-signed only.
+def keystore = env("DOCTOR_KEYSTORE_FILE")
+def hasKey = keystore && file(keystore).exists() && env("DOCTOR_KEYSTORE_PASS") && env("DOCTOR_KEYSTORE_ALIAS")
+
+android {
+    namespace "sa.urtv.doctor"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "sa.urtv.doctor"
+        minSdk 21
+        targetSdk 34
+        versionCode buildNumber
+        versionName doctorVersion
+        // the report endpoint is public (an Apps Script web app URL), never a key; empty: read from urtv-data at run time
+        buildConfigField "String", "ENDPOINT", "\"" + env("DOCTOR_ENDPOINT") + "\""
+        buildConfigField "String", "CHANNEL", "\"" + (env("DOCTOR_CHANNEL") ?: "doctor-beta") + "\""
+        buildConfigField "String", "PINNED_CERTS", "\"" + env("DOCTOR_PINNED_CERTS") + "\""
+    }
+
+    signingConfigs {
+        if (hasKey) {
+            release {
+                storeFile file(keystore)
+                storePassword env("DOCTOR_KEYSTORE_PASS")
+                keyAlias env("DOCTOR_KEYSTORE_ALIAS")
+                keyPassword env("DOCTOR_KEYSTORE_PASS")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            signingConfig hasKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkOnly "NewApi", "InlinedApi", "MissingPermission", "WrongConstant"
+        abortOnError true
+        checkReleaseBuilds false
+    }
+
+    testOptions {
+        unitTests.all {
+            // the contract files at the repository root (../../contract)
+            systemProperty "doctor.root", rootProject.projectDir.parentFile.absolutePath
+        }
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
+}

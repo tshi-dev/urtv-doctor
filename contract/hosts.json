@@ -1,0 +1,27 @@
+{
+ "_note": "N3 and the host probe: HTTPS HEAD only, no body kept. From UrTV docs/NETWORK.md and DataHost.java, plus the report endpoint.",
+ "n3": [
+  "raw.githubusercontent.com",
+  "github.com",
+  "release-assets.githubusercontent.com",
+  "api.aladhan.com",
+  "api.open-meteo.com",
+  "air-quality-api.open-meteo.com",
+  "geocoding-api.open-meteo.com",
+  "www.thesportsdb.com",
+  "api.tvmaze.com",
+  "query1.finance.yahoo.com",
+  "api.coingecko.com",
+  "www.wikidata.org",
+  "archive.org",
+  "script.google.com",
+  "backup.qurango.net"
+ ],
+ "extra": [
+  "connectivitycheck.gstatic.com",
+  "stream.radiojar.com",
+  "live.kwikmotion.com",
+  "serverkw.quran-uni.com",
+  "script.googleusercontent.com"
+ ]
+}

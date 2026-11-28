@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The apps-row banner (320x180): a TV with a check mark, on the doctor's warm dark colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
+    <path android:fillColor="#FF2A1E15" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#FF3B2A1C" android:pathData="M180,0h140v180h-220z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFF4F2EE" android:strokeWidth="8"
+        android:pathData="M100,40h120a10,10 0,0 1,10 10v70a10,10 0,0 1,-10 10h-120a10,10 0,0 1,-10 -10v-70a10,10 0,0 1,10 -10z" />
+    <path android:fillColor="#FFF4F2EE" android:pathData="M130,140h60v8h-60z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FF5FD38A" android:strokeWidth="12"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M128,86l20,20l44,-40" />
+</vector>
