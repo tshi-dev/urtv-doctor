@@ -10,13 +10,8 @@ adb install -r "$APK" >/dev/null
 shoot() {   # shoot <suffix>
   for s in $SCREENS; do
     adb shell am force-stop sa.urtv.doctor
-    if [ "$s" = running ]; then
-      adb shell am start -n sa.urtv.doctor/.MainActivity --ez auto true --ez send false --ez quick true >/dev/null
-      sleep 6
-    else
-      adb shell am start -n sa.urtv.doctor/.MainActivity --es demo "$s" >/dev/null
-      sleep 3
-    fi
+    adb shell am start -n sa.urtv.doctor/.MainActivity --es demo "$s" >/dev/null
+    sleep 3
     adb exec-out screencap -p > "$OUT/$s-$1.png"
     echo "$s-$1.png $(stat -c %s "$OUT/$s-$1.png")"
   done

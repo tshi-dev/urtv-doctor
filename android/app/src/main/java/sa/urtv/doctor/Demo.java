@@ -62,6 +62,7 @@ final class Demo {
             case "start": a.showStart(); break;
             case "privacy": a.showPrivacy(); break;
             case "keys": a.showKeys(); break;
+            case "running": a.showRunning(false); a.progress("نشوف الإنترنت والساعة", 5, Runner.STEPS.length); break;
             case "consent": a.showConsent(); break;
             case "sent": a.showSent(); break;
             case "phone": a.showPhone(); break;

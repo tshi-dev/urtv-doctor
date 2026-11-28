@@ -219,15 +219,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         analysisState = "none";
         compareLine = recheckLine = null;
         trail.clear();
-        clear("running");
-        LinearLayout col = page();
-        col.addView(ui.title("نفحص تلفزيونك…"));
-        progressLine = ui.text("", 30, Ui.GOLD, false);
-        progressLine.setPadding(0, ui.px(24), 0, ui.px(8));
-        col.addView(progressLine);
-        col.addView(ui.line(q ? "ياخذ نص دقيقة." : "ياخذ دقيقة، وبعدها نجرّب أزرار الريموت معك."));
-        workArea = new FrameLayout(this);
-        col.addView(workArea, new LinearLayout.LayoutParams(Ui.MATCH, ui.px(320)));
+        showRunning(q);
         runner = new Runner(this, this, q);
         Config.log("run start quick=" + q);
         new Thread(() -> {
@@ -237,6 +229,18 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
                 else finishRun(null);
             });
         }, "doctor-run").start();
+    }
+
+    void showRunning(boolean q) {
+        clear("running");
+        LinearLayout col = page();
+        col.addView(ui.title("نفحص تلفزيونك…"));
+        progressLine = ui.text("", 30, Ui.GOLD, false);
+        progressLine.setPadding(0, ui.px(24), 0, ui.px(8));
+        col.addView(progressLine);
+        col.addView(ui.line(q ? "ياخذ نص دقيقة." : "ياخذ دقيقة، وبعدها نجرّب أزرار الريموت معك."));
+        workArea = new FrameLayout(this);
+        col.addView(workArea, new LinearLayout.LayoutParams(Ui.MATCH, ui.px(320)));
     }
 
     @Override
@@ -817,12 +821,16 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         clear("sent");
         LinearLayout col = page();
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.addView(ui.title("وصل التقرير، شكرًا"));
+        TextView title = ui.title("وصل التقرير، شكرًا");
+        title.setGravity(Gravity.CENTER);
+        col.addView(title);
         TextView sub = ui.line("إذا كلّمتنا، قل لنا رقم التقرير:");
+        sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, ui.px(30), 0, ui.px(6));
         col.addView(sub);
         TextView big = ui.text(Codes.shortCode((String) report.get("hash")).replace("-", " - "), 110, Ui.FG, true);
         big.setTextDirection(View.TEXT_DIRECTION_LTR);
+        big.setGravity(Gravity.CENTER);
         big.setLetterSpacing(0.08f);
         big.setPadding(0, ui.px(6), 0, ui.px(40));
         col.addView(big);
