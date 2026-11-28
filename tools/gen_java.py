@@ -46,7 +46,7 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
     <application
         android:allowBackup="false"
         android:banner="@drawable/banner"
-        android:icon="@drawable/icon"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
