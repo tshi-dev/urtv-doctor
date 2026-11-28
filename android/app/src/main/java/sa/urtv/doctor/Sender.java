@@ -73,9 +73,8 @@ final class Sender {
             if (asks == null || round > Probes.MAX_ROUNDS || left <= 0 || Json.l(a, "round", -1) != round) {
                 Config.log("probes refused or out of budget: round " + round);
                 b.put("round", (long) round);
-                b.put("results", new ArrayList<>());
-                b.put("stop", asks == null ? "refused" : "budget");
                 b.remove("results");
+                b.put("stop", asks == null ? "refused" : "budget");
                 a = post(ep, b, 25000);
                 break;
             }
