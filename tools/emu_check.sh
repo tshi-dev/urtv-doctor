@@ -22,6 +22,10 @@ count() { L | grep -c -- "$1" || true; }
 adb wait-for-device
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 log "sdk $SDK"
+# a 1080p TV at 320 dpi, as the shots job sets it (the API 34 TV image's SystemUI crash-loops at its own default density)
+adb shell wm size 1920x1080 || true
+adb shell wm density 320 || true
+sleep 5
 adb install -r "$APK" || { log "install failed"; exit 1; }
 adb logcat -c
 adb shell input keyevent KEYCODE_WAKEUP || true
