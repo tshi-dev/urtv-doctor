@@ -206,7 +206,9 @@ public class CoreTest {
         Map<String, String> fx = new TreeMap<>();
         fx.put("wifi", "4.4.1");
         assertEquals(Classes.FIXED, Classes.statuses(l, fx).get("wifi"));
-        assertEquals("انحلّت في الإصدار ٤٫٤٫١، حدّث", Classes.words(Classes.FIXED, true, "4.4.1"));
+        assertEquals("فيها مشكلة", Classes.words(Classes.FIXED));
+        assertEquals("فيه شيئين يبيلهم انتباه، والباقي تمام", Classes.summary(2));
+        assertEquals("٨ أشياء تمام", Classes.okLine(8));
         Map<String, String> now = new TreeMap<>(st);
         now.put("wifi", Classes.OK);
         assertEquals(Arrays.asList("wifi"), Classes.compare(st, now).get("better"));

@@ -18,15 +18,15 @@ public final class Classes {
     public static final String[][] ALL = {
         {"home", "زر الرئيسية", "Home button", "H1 H2 H3 H4 H5 H6 H7 H8"},
         {"remote", "الريموت", "The remote", "K1 K2 K3 K4 K5"},
-        {"speed", "السرعة والذاكرة", "Speed and memory", "S1 S2 S3 S4 S5 S6 S7 S8"},
-        {"wifi", "الواي فاي والإنترنت", "Wi-Fi and internet", "N1 N2 N3"},
+        {"speed", "السرعة", "Speed", "S1 S2 S3 S4 S5 S6 S7 S8"},
+        {"wifi", "الإنترنت", "Internet", "N1 N2 N3"},
         {"clock", "ساعة التلفزيون", "The TV's clock", "T1"},
         {"radio", "إذاعة القرآن", "Quran radio", "Q1"},
         {"saver", "شاشة التوقف", "The screensaver", "V1"},
         {"apps", "تطبيقاتنا", "Our apps", "A1 C1"},
         {"protected", "تطبيقات التلفزيون المهمة", "The TV's important apps", "P1"},
         {"pages", "عرض الصفحات", "Web pages", "D2 D3"},
-        {"tv", "نسخة أندرويد", "Android version", "D1"},
+        {"tv", "نظام التلفزيون", "The TV's system", "D1"},
         {"usb", "الفلاشة", "USB drive", "U1"},
     };
 
@@ -76,14 +76,31 @@ public final class Classes {
         return bad ? PROBLEM : OK;
     }
 
-    /** the words of a status, as the screen says it */
-    public static String words(String status, boolean sent, String fixedVersion) {
+    /** the word of a row's status (said once per row; «وصلنا تقريرك» is said once, at the top) */
+    public static String words(String status) {
         switch (status) {
             case OK: return "تمام";
-            case PROBLEM: return sent ? "فيه مشكلة ووصلنا تقريرك" : "فيه مشكلة";
-            case FIXED: return "انحلّت في الإصدار " + Digits.of(fixedVersion == null ? "" : fixedVersion) + "، حدّث";
-            default: return "ما قدرنا نفحص هذا";
+            case PROBLEM: case FIXED: return "فيها مشكلة";
+            default: return "ما قدرنا نفحصها";
         }
+    }
+
+    /** the line under a fixed problem's row: no version number for the person */
+    public static final String FIXED_LINE = "حدّث تلفزيونك وتنحل";
+
+    /** the one sentence at the top of the result */
+    public static String summary(int problems) {
+        if (problems == 0) return "تلفزيونك تمام";
+        if (problems == 1) return "فيه شي واحد يبيله انتباه، والباقي تمام";
+        if (problems == 2) return "فيه شيئين يبيلهم انتباه، والباقي تمام";
+        return "فيه " + Digits.of(problems) + " أشياء تبيلها انتباه، والباقي تمام";
+    }
+
+    /** the folded line of the rows that are fine */
+    public static String okLine(int n) {
+        if (n == 1) return "شي واحد تمام";
+        if (n == 2) return "شيئين تمام";
+        return Digits.of(n) + " أشياء تمام";
     }
 
     /** the classes whose status got better or worse since the last run (the re-check after an update) */

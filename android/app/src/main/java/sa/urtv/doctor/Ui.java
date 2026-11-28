@@ -1,8 +1,6 @@
 package sa.urtv.doctor;
 
 import android.app.Activity;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -13,21 +11,25 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The look of the mockups (docs/doctor/mockups in UrTV): dark warm background, rows with a colour mark, the focused row white,
- * a little larger and with a shadow. Focus = scale + shadow; no pills, no «·». Sizes are given in 1920-wide pixels and scaled.
+ * The look of UrTV's dark look (GlassStyle.DARK): white text on a warm dark background; rows and buttons take the look's focus
+ * fill (near-white, dark ink), never a ring; only tiles (the key test's) take scale + shadow. One button shape: the primary filled,
+ * the others quiet. Sizes are written in 1920-wide pixels, scaled to the screen and to the TV's font size. No pills, no «·».
  */
 final class Ui {
-    static final int FG = 0xFFF4F2EE, DIM = 0xA8F4F2EE, FAINT = 0x66F4F2EE, ROW = 0x13FFFFFF;
-    static final int OK = 0xFF5FD38A, WARN = 0xFFF0B34A, BAD = 0xFFFF6B5E, GREY = 0x73F4F2EE;
-    static final int OK_ON_WHITE = 0xFF1D8A46, WARN_ON_WHITE = 0xFFA86A00, BAD_ON_WHITE = 0xFFC0291C;
+    static final int FG = 0xFFF4F2EE, DIM = 0xA8F4F2EE, FAINT = 0x66F4F2EE, ROW = 0x13FFFFFF, PRIMARY = 0x2EFFFFFF;
+    static final int OK = 0xFF5FD38A, BAD = 0xFFFF6B5E, GOLD = 0xFFE8C46A, GREY = 0x73F4EEE2;
+    /** UrTV's focus fill and its ink (GlassStyle.DARK: focus, onFocus, onFocusSub) */
+    static final int FOCUS = 0xF2FFFFFF, ON_FOCUS = 0xFF14161A, ON_FOCUS_SUB = 0xFF3A3E46;
+    static final int RADIUS = 22, BUTTON_H = 92;
 
     final Activity a;
-    final float k;
+    final float k, font;
 
     Ui(Activity a) {
         this.a = a;
         int w = Math.max(a.getResources().getDisplayMetrics().widthPixels, a.getResources().getDisplayMetrics().heightPixels);
         this.k = w / 1920f;
+        this.font = Math.max(1f, a.getResources().getConfiguration().fontScale);
     }
 
     int px(float v) { return Math.round(v * k); }
@@ -41,8 +43,7 @@ final class Ui {
 
     FrameLayout root() {
         FrameLayout f = new FrameLayout(a);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TR_BL, new int[] {0xFF3B2A1C, 0xFF1A1410, 0xFF100D0B});
-        f.setBackground(bg);
+        f.setBackground(new GradientDrawable(GradientDrawable.Orientation.TR_BL, new int[] {0xFF3B2A1C, 0xFF1A1410, 0xFF100D0B}));
         f.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         return f;
     }
@@ -50,11 +51,19 @@ final class Ui {
     TextView text(String s, float size, int color, boolean bold) {
         TextView t = new TextView(a);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size) * font);
         t.setTextColor(color);
         t.setTypeface(bold ? Fonts.bold : Fonts.regular);
         t.setTextDirection(View.TEXT_DIRECTION_ANY_RTL);
-        t.setLineSpacing(0, 1.25f);
+        t.setLineSpacing(0, 1.2f);
+        return t;
+    }
+
+    TextView title(String s) { return text(s, 56, FG, true); }
+
+    TextView line(String s) {
+        TextView t = text(s, 28, DIM, false);
+        t.setPadding(0, px(12), 0, 0);
         return t;
     }
 
@@ -72,73 +81,53 @@ final class Ui {
 
     static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
-    /** a focusable button row (the right column of the mockups) */
-    TextView button(String s, View.OnClickListener click) {
-        TextView t = text(s, 34, FG, true);
+    /** a button: primary (filled) or quiet; both the same size and corners; focus = the look's fill */
+    TextView button(String s, boolean primary, View.OnClickListener click) {
+        final TextView t = text(s, 32, primary ? FG : DIM, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(round(ROW, px(22)));
-        t.setMinHeight(px(96));
-        t.setPadding(px(24), px(8), px(24), px(8));
-        focusable(t, null);
+        t.setMinHeight(px(BUTTON_H));
+        t.setPadding(px(28), px(10), px(28), px(10));
+        final GradientDrawable rest = round(primary ? PRIMARY : 0x00000000, px(RADIUS));
+        final GradientDrawable focus = round(FOCUS, px(RADIUS));
+        final int restInk = primary ? FG : DIM;
+        t.setBackground(rest);
+        t.setFocusable(true);
+        t.setOnFocusChangeListener((v, has) -> {
+            v.setBackground(has ? focus : rest);
+            t.setTextColor(has ? ON_FOCUS : restInk);
+        });
         t.setOnClickListener(click);
         return t;
     }
 
-    /** one result row: a colour mark, the name, the status at the end, and under it an optional line */
-    LinearLayout row(String name, String status, int color, String under, View.OnClickListener click) {
+    /** a result row (not focusable: the screen's action is the button): the name, its status word in colour, a sentence under it */
+    LinearLayout row(String name, String status, int color, String under) {
         LinearLayout outer = column();
-        outer.setPadding(px(32), px(18), px(32), px(18));
-        outer.setBackground(round(ROW, px(20)));
+        outer.setPadding(px(32), px(20), px(32), px(20));
+        outer.setBackground(round(ROW, px(RADIUS)));
         LinearLayout line = new LinearLayout(a);
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        View mark = new View(a);
-        mark.setBackground(round(color, px(4)));
-        line.addView(mark, new LinearLayout.LayoutParams(px(8), px(44)));
-        TextView n = text(name, 30, FG, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, WRAP, 1);
-        np.setMarginStart(px(22));
-        line.addView(n, np);
-        TextView st = text(status, 25, color, true);
-        st.setTag("status");
-        line.addView(st, new LinearLayout.LayoutParams(WRAP, WRAP));
+        line.addView(text(name, 32, FG, true), new LinearLayout.LayoutParams(0, WRAP, 1));
+        if (status != null) {
+            TextView st = text(status, 27, color, true);
+            st.setTag("status");
+            line.addView(st, new LinearLayout.LayoutParams(WRAP, WRAP));
+        }
         outer.addView(line);
-        TextView u = null;
         if (under != null) {
-            u = text(under, 26, DIM, false);
-            u.setPadding(px(30), px(10), 0, 0);
+            TextView u = text(under, 28, FG, false);
+            u.setPadding(0, px(10), 0, 0);
             outer.addView(u);
         }
-        final TextView fn = n, fst = st, fu = u;
-        final int c = color;
-        focusable(outer, (v, has) -> {
-            fn.setTextColor(has ? 0xFF111111 : FG);
-            fst.setTextColor(has ? onWhite(c) : c);
-            if (fu != null) fu.setTextColor(has ? 0xFF444444 : DIM);
-        });
-        if (click != null) outer.setOnClickListener(click);
         return outer;
     }
 
-    static int onWhite(int c) {
-        if (c == OK) return OK_ON_WHITE;
-        if (c == WARN) return WARN_ON_WHITE;
-        if (c == BAD) return BAD_ON_WHITE;
-        return 0xFF555555;
-    }
-
-    /** focus: white, 3% larger, a soft shadow; the extra listener colours the texts */
-    void focusable(final View v, final View.OnFocusChangeListener extra) {
-        v.setFocusable(true);
-        final android.graphics.drawable.Drawable normal = v.getBackground();
-        final GradientDrawable white = round(Color.WHITE, px(20));
-        v.setOnFocusChangeListener((view, has) -> {
-            view.setBackground(has ? white : normal);
-            view.animate().scaleX(has ? 1.03f : 1f).scaleY(has ? 1.03f : 1f).setDuration(120).start();
-            view.setElevation(has ? px(16) : 0);
-            view.setTranslationZ(has ? px(8) : 0);
-            if (view instanceof TextView) ((TextView) view).setTextColor(has ? 0xFF111111 : FG);
-            if (extra != null) extra.onFocusChange(view, has);
-        });
+    /** a key-test tile: at rest a quiet fill; the current one white, larger and lifted (tiles take scale + shadow) */
+    void tile(View v, boolean current) {
+        v.setBackground(round(current ? 0xFFFFFFFF : ROW, px(RADIUS)));
+        v.setScaleX(current ? 1.06f : 1f);
+        v.setScaleY(current ? 1.06f : 1f);
+        v.setElevation(current ? px(18) : 0);
     }
 }

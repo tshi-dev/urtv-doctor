@@ -179,9 +179,23 @@ public class ProbeSafetyTest {
             Matcher m = Pattern.compile("startActivity\\(").matcher(t);
             int n = 0;
             while (m.find()) n++;
-            if (f.getName().equals("MainActivity.java")) assertEquals("only time_start and coming back", 2, n);
+            if (f.getName().equals("MainActivity.java")) assertEquals("only time_start, coming back, and a listed settings screen", 3, n);
             else assertEquals(f.getName(), 0, n);
         }
+    }
+
+    /** the result's one action opens only these screens of the TV's own settings, where the person does the step */
+    @Test
+    public void opensOnlyListedSettingsScreens() {
+        String main = TestFiles.text(new java.io.File(TestFiles.root(), "android/app/src/main/java/sa/urtv/doctor/MainActivity.java"));
+        int at = main.indexOf("static final List<String> OPENS");
+        String list = main.substring(at, main.indexOf(";", at));
+        Matcher m = Pattern.compile("\"([^\"]+)\"").matcher(list);
+        Set<String> got = new HashSet<>();
+        while (m.find()) got.add(m.group(1));
+        assertEquals(new HashSet<>(Arrays.asList("android.settings.WIFI_SETTINGS", "android.settings.DATE_SETTINGS",
+            "android.settings.MANAGE_APPLICATIONS_SETTINGS", "android.settings.BLUETOOTH_SETTINGS")), got);
+        assertTrue(main.contains("if (!OPENS.contains(action)) return false;"));
     }
 
     @Test

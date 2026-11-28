@@ -38,9 +38,10 @@ import sa.urtv.doctor.core.Rules;
 import sa.urtv.doctor.core.Tips;
 
 /**
- * «فحص تلفزيونك»: start, the automatic checks, the key test, consent, results, «تحليل», the HOME result, the code.
+ * «فحص تلفزيونك». The person's path: start → (the checks, the key test) → result → send (asked once).
  * adb (optimize/dock.sh doctor, the CI): am start -n sa.urtv.doctor/.MainActivity --ez auto true --ez send false
- *   [--ez quick true] [--ez keys true] [--es usb yes|no]; the results go to logcat under UrTVDoctor.
+ *   [--ez quick true] [--ez keys true]; the results go to logcat under UrTVDoctor. Debug builds also take --es demo <screen>
+ *   (Demo.java), for the screenshots the UI review reads.
  */
 public class MainActivity extends Activity implements Runner.Host, AndroidDevice.Interact {
     private Ui ui;
@@ -50,16 +51,15 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
 
     private boolean auto, quick, keysInAuto;
     private Boolean sendExtra;
-    private String usbExtra;
 
-    private Runner runner;
+    Runner runner;
     private KeyTest keys;
-    private List<Check> checks;
-    private Map<String, Object> report, reply, analysis;
-    private String analysisState = "local";   // local, probing, done, later
+    List<Check> checks;
+    Map<String, Object> report, reply, analysis;
+    String sendState = "none";   // none, sending, sent, failed
+    String analysisState = "none";   // none, probing, done, later
     private int probeRound;
-    private boolean sent;
-    private String compareLine, recheckLine;
+    String compareLine, recheckLine;
     private final List<Object> trail = new ArrayList<>();
 
     private TextView progressLine, keyPrompt, keyTimer;
@@ -77,7 +77,9 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         root = ui.root();
         setContentView(root);
         readExtras(getIntent());
-        if (auto) startRun(quick);
+        String demo = BuildConfig.DEBUG ? getIntent().getStringExtra("demo") : null;
+        if (demo != null) Demo.show(this, demo);
+        else if (auto) startRun(quick);
         else showStart();
     }
 
@@ -87,7 +89,9 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         setIntent(i);
         boolean was = auto;
         readExtras(i);
-        if (auto && !was && !running) startRun(quick);
+        String demo = BuildConfig.DEBUG ? i.getStringExtra("demo") : null;
+        if (demo != null) Demo.show(this, demo);
+        else if (auto && !was && !running) startRun(quick);
     }
 
     private void readExtras(Intent i) {
@@ -95,14 +99,17 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         quick = i.getBooleanExtra("quick", false);
         keysInAuto = i.getBooleanExtra("keys", false);
         sendExtra = i.hasExtra("send") ? i.getBooleanExtra("send", false) : null;
-        usbExtra = i.getStringExtra("usb");
     }
 
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
+        homeLeft();
+    }
+
+    private void homeLeft() {
         if ("keys".equals(screen) && keys != null && "home".equals(keys.stepName()) && !keys.k2Phase) {
-            keys.left();
+            keys.left();   // the system took Home and our screen went away
             Config.log("key home left");
         }
     }
@@ -113,10 +120,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     @Override
     protected void onStop() {
         super.onStop();
-        if ("keys".equals(screen) && keys != null && "home".equals(keys.stepName()) && !keys.k2Phase) {
-            keys.left();   // the system took Home and our screen went away
-            Config.log("key home left");
-        }
+        homeLeft();
         synchronized (stopLock) {
             stoppedAt = SystemClock.uptimeMillis();
             stopLock.notifyAll();
@@ -129,83 +133,78 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         if ("keys".equals(screen)) renderKeys();
     }
 
-    private void clear(String name) {
+    void clear(String name) {
         screen = name;
         root.removeAllViews();
     }
 
-    private LinearLayout page(float right, float left) {
-        LinearLayout col = ui.column();
+    /** one column of a simple screen, scrolling when the TV's large text needs it; the buttons go in `buttons` */
+    LinearLayout page() {
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH);
-        p.setMargins(ui.px(left), ui.px(70), ui.px(right), ui.px(50));
-        root.addView(col, p);
+        p.setMargins(ui.px(110), ui.px(80), ui.px(110), ui.px(50));
+        root.addView(sv, p);
+        LinearLayout col = ui.column();
+        sv.addView(col);
         return col;
+    }
+
+    LinearLayout buttons(LinearLayout col) {
+        LinearLayout b = ui.column();
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ui.px(600), Ui.WRAP);
+        bp.topMargin = ui.px(44);
+        col.addView(b, bp);
+        return b;
+    }
+
+    TextView add(LinearLayout buttons, TextView button) {
+        buttons.addView(button, ui.lp(Ui.MATCH, Ui.WRAP, 14));
+        return button;
     }
 
     // ------------------------------------------------------------ start (mockup 01)
 
-    private void showStart() {
+    void showStart() {
         clear("start");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("فحص تلفزيونك", 56, Ui.FG, true));
-        TextView sub = ui.text("نفحص التلفزيون ونقول لك وش فيه. الفحص يقرأ بس، ما يغيّر أي شي في تلفزيونك.", 28, Ui.DIM, false);
-        sub.setPadding(0, ui.px(12), 0, ui.px(24));
-        col.addView(sub);
-        Reader r = new Reader(this);
-        boolean urtv = r.installed("sa.urtv.home");
-        col.addView(ui.text(urtv ? "لقينا UrTV مثبّت على تلفزيونك" : "UrTV مو مثبّت على هذا التلفزيون، نفحص التلفزيون نفسه", 28, urtv ? Ui.OK : Ui.WARN, false));
-        if (android.os.Build.VERSION.SDK_INT < 26) {
-            col.addView(ui.text("أندرويد هذا التلفزيون أقدم من اللي يحتاجه UrTV (أندرويد ٨ أو أحدث)", 28, Ui.BAD, false));
-        }
-        String last = Config.get(this, "last_code");
-        if (last != null) col.addView(ui.text("آخر تقرير: " + last, 24, Ui.FAINT, false));
-        LinearLayout buttons = ui.column();
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ui.px(620), Ui.WRAP);
-        bp.topMargin = ui.px(40);
-        col.addView(buttons, bp);
-        TextView go = ui.button("ابدأ الفحص", v -> startRun(false));
-        buttons.addView(go, ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        buttons.addView(ui.button("فحص سريع (٣٠ ثانية)", v -> startRun(true)), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        Boolean send = Config.sendConsent(this);
-        final TextView sendBtn = ui.button(sendWords(send), null);
-        sendBtn.setOnClickListener(v -> {
-            Boolean now = Config.sendConsent(this);
-            Config.sendConsent(this, now == null || !now);
-            sendBtn.setText(sendWords(Config.sendConsent(this)));
-        });
-        buttons.addView(sendBtn, ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        buttons.addView(ui.button("الخصوصية", v -> showPrivacy()), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        TextView ver = ui.text("الإصدار " + Digits.of(BuildConfig.VERSION_NAME), 22, Ui.FAINT, false);
-        col.addView(ver);
+        LinearLayout col = page();
+        col.addView(ui.title("فحص تلفزيونك"));
+        col.addView(ui.line("ياخذ دقيقة، وما نغيّر شي في التلفزيون."));
+        if (android.os.Build.VERSION.SDK_INT < 26) col.addView(ui.line("تلفزيونك أقدم من اللي يحتاجه UrTV، بس نقدر نفحصه."));
+        LinearLayout b = buttons(col);
+        TextView go = add(b, ui.button("ابدأ الفحص", true, v -> startRun(false)));
+        add(b, ui.button("فحص سريع، نص دقيقة", false, v -> startRun(true)));
+        if (Config.get(this, "last_report") != null) add(b, ui.button("آخر نتيجة", false, v -> showLast()));
+        add(b, ui.button("الخصوصية", false, v -> showPrivacy()));
         go.requestFocus();
     }
 
-    private static String sendWords(Boolean send) {
-        return "إرسال التقرير: " + (send == null ? "نسألك بعد الفحص" : send ? "مشغّل" : "مطفي");
-    }
-
-    private void showPrivacy() {
+    /** the full list of what goes and what never goes, and the send setting */
+    void showPrivacy() {
         clear("privacy");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("الخصوصية", 56, Ui.FG, true));
+        LinearLayout col = page();
+        col.addView(ui.title("الخصوصية"));
         String[] lines = {
             "الفحص يقرأ بس: ما يغيّر إعداد، ولا يطفّي تطبيق، ولا يثبّت شي.",
-            "اللي نرسله: نوع التلفزيون، نسخة أندرويد، نسخ تطبيقاتنا، ونتيجة كل فحص بالأرقام.",
-            "اللي ما نرسله أبد: اسم الشبكة، العناوين، الرقم التسلسلي، الحسابات، الموقع، وأي شي تكتبه.",
-            "يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه.",
-            "المدينة ما ترسل إلا إذا وافقت.",
-            "التفاصيل: github.com/tshi-dev/urtv-doctor ← docs/PRIVACY.md",
+            "يروح: نوع التلفزيون، نسخة نظامه، نسخ تطبيقاتنا، ونتيجة كل فحص بالأرقام.",
+            "ما يروح أبد: اسم الواي فاي، العناوين، الرقم التسلسلي، حساباتك، موقعك، أو أي شي تكتبه.",
+            "يقرأ التقرير برنامج عند شركة نتعامل معها عشان نلقى السبب أسرع.",
+            "التفاصيل: github.com/tshi-dev/urtv-doctor",
         };
-        for (String l : lines) {
-            TextView t = ui.text(l, 28, Ui.DIM, false);
-            t.setPadding(0, ui.px(14), 0, 0);
-            col.addView(t);
-        }
-        TextView back = ui.button("رجوع", v -> showStart());
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ui.px(420), Ui.WRAP);
-        bp.topMargin = ui.px(40);
-        col.addView(back, bp);
-        back.requestFocus();
+        for (String l : lines) col.addView(ui.line(l));
+        LinearLayout b = buttons(col);
+        TextView done = add(b, ui.button("تم", true, v -> showStart()));
+        final TextView send = add(b, ui.button(sendWords(Config.sendConsent(this)), false, null));
+        send.setOnClickListener(v -> {
+            Boolean now = Config.sendConsent(this);
+            Config.sendConsent(this, now == null || !now);
+            send.setText(sendWords(Config.sendConsent(this)));
+        });
+        done.requestFocus();
+    }
+
+    static String sendWords(Boolean send) {
+        return Boolean.TRUE.equals(send) ? "إرسال التقرير: مشغّل" : "إرسال التقرير: مطفي";
     }
 
     // ------------------------------------------------------------ the automatic checks
@@ -216,25 +215,26 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         quick = q;
         keys = null;
         report = reply = analysis = null;
-        analysisState = "local";
+        sendState = "none";
+        analysisState = "none";
+        compareLine = recheckLine = null;
         trail.clear();
-        sent = false;
         clear("running");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text(q ? "فحص سريع…" : "نفحص تلفزيونك…", 56, Ui.FG, true));
-        progressLine = ui.text("", 30, Ui.WARN, false);
-        progressLine.setPadding(0, ui.px(24), 0, ui.px(24));
+        LinearLayout col = page();
+        col.addView(ui.title("نفحص تلفزيونك…"));
+        progressLine = ui.text("", 30, Ui.GOLD, false);
+        progressLine.setPadding(0, ui.px(24), 0, ui.px(8));
         col.addView(progressLine);
-        col.addView(ui.text(q ? "ياخذ تقريبًا ٣٠ ثانية." : "ياخذ تقريبًا دقيقة، وبعدها نفحص أزرار الريموت.", 26, Ui.DIM, false));
+        col.addView(ui.line(q ? "ياخذ نص دقيقة." : "ياخذ دقيقة، وبعدها نجرّب أزرار الريموت معك."));
         workArea = new FrameLayout(this);
-        col.addView(workArea, new LinearLayout.LayoutParams(Ui.MATCH, ui.px(360)));
+        col.addView(workArea, new LinearLayout.LayoutParams(Ui.MATCH, ui.px(320)));
         runner = new Runner(this, this, q);
         Config.log("run start quick=" + q);
         new Thread(() -> {
             runner.runAuto();
             h.post(() -> {
                 if (!q && (!auto || keysInAuto)) showKeys();
-                else finishRun(null, auto && usbExtra != null ? "yes".equals(usbExtra) : null);
+                else finishRun(null);
             });
         }, "doctor-run").start();
     }
@@ -242,11 +242,12 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     @Override
     public void progress(String line, int done, int total) {
         h.post(() -> {
-            if (progressLine != null) progressLine.setText(line.isEmpty() ? "خلصنا" : Digits.of((done + 1) + " من " + total) + "  " + line + "…");
+            if (progressLine != null && "running".equals(screen)) {
+                progressLine.setText(line.isEmpty() ? "خلصنا" : Digits.of((done + 1) + " من " + total) + "   " + line + "…");
+            }
         });
     }
 
-    /** D3: a hidden 1-pixel page runs the feature checks of UrTV's tests/check.py */
     static final String JS = "(function(){var r={};function t(n,f){try{r[n]=!!f()}catch(e){r[n]=false}}"
         + "t('from_entries',function(){return Object.fromEntries([['a',1]]).a===1});"
         + "t('flat',function(){return [[1],[2]].flat().length===2});"
@@ -370,30 +371,28 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         }
     };
 
-    private void showKeys() {
+    void showKeys() {
         clear("keys");
         keys = new KeyTest();
-        LinearLayout col = page(110, 110);
-        col.addView(ui.text("فحص أزرار الريموت", 52, Ui.FG, true));
-        col.addView(ui.text("اضغط كل زر نطلبه، ونقول لك إذا وصل.", 28, Ui.DIM, false));
-        keyPrompt = ui.text("", 64, Ui.FG, true);
-        keyPrompt.setPadding(0, ui.px(40), 0, ui.px(10));
+        LinearLayout col = page();
+        col.addView(ui.title("أزرار الريموت"));
+        col.addView(ui.line("اضغط الزر اللي نطلبه، ونقول لك إذا وصل."));
+        keyPrompt = ui.text("", 60, Ui.FG, true);
+        keyPrompt.setPadding(0, ui.px(36), 0, ui.px(8));
         col.addView(keyPrompt);
-        keyTimer = ui.text("", 30, Ui.WARN, false);
+        keyTimer = ui.text("", 30, Ui.GOLD, false);
         col.addView(keyTimer);
-        TextView hint = ui.text("ما عندك هذا الزر، أو ما يشتغل؟ اضغط رجوع ونكمّل.", 26, Ui.DIM, false);
-        hint.setPadding(0, ui.px(16), 0, ui.px(26));
+        TextView hint = ui.line("ما عندك هذا الزر، أو ما يشتغل؟ اضغط رجوع ونكمّل.");
+        hint.setPadding(0, ui.px(14), 0, ui.px(26));
         col.addView(hint);
         keyGrid = ui.column();
         col.addView(keyGrid);
-        TextView skip = ui.text("تبي تتخطّى فحص الأزرار؟ اضغط مطوّلًا على رجوع", 22, Ui.FAINT, false);
-        col.addView(skip);
         renderKeys();
         h.postDelayed(keyTick, 250);
         Config.log("keys start");
     }
 
-    private void renderKeys() {
+    void renderKeys() {
         if (keys == null || keyPrompt == null) return;
         keyPrompt.setText(keys.prompt());
         keyTimer.setText(keys.k2Phase ? Digits.of(keys.k2Count + " من " + KeyTest.K2_PRESSES)
@@ -402,18 +401,14 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         if (keys.k2Phase) {
             LinearLayout tiles = new LinearLayout(this);
             tiles.setOrientation(LinearLayout.HORIZONTAL);
+            tiles.setPadding(ui.px(20), ui.px(20), ui.px(20), ui.px(20));
+            tiles.setClipToPadding(false);
             for (int i = 0; i < 6; i++) {
                 View t = new View(this);
-                boolean f = i == (keys.k2Count % 2 == 0 ? 2 : 3);
-                t.setBackground(Ui.round(f ? 0xFFFFFFFF : Ui.ROW, ui.px(20)));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ui.px(220), ui.px(130));
-                p.setMarginEnd(ui.px(20));
+                ui.tile(t, i == (keys.k2Count % 2 == 0 ? 2 : 3));
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ui.px(210), ui.px(124));
+                p.setMarginEnd(ui.px(22));
                 tiles.addView(t, p);
-                if (f) {
-                    t.setScaleX(1.05f);
-                    t.setScaleY(1.05f);
-                    t.setElevation(ui.px(16));
-                }
             }
             keyGrid.addView(tiles);
             return;
@@ -428,17 +423,17 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             }
             String st = e.getValue();
             boolean current = i == keys.step;
-            int color = "got".equals(st) || "left".equals(st) ? Ui.OK : "missing".equals(st) ? Ui.BAD : current ? Ui.WARN : Ui.GREY;
-            String words = "got".equals(st) ? "وصل" : "left".equals(st) ? "طلع من الشاشة" : "missing".equals(st) ? "ما وصل" : "skipped".equals(st) ? "تخطّينا" : current ? "ننتظر" : "";
-            LinearLayout row = ui.row(KeyTest.NAMES_AR[i], words, color, null, null);
-            row.setFocusable(false);
+            int color = "got".equals(st) || "left".equals(st) ? Ui.OK : "missing".equals(st) ? Ui.BAD : current ? Ui.GOLD : Ui.GREY;
+            String words = "got".equals(st) || "left".equals(st) ? "وصل" : "missing".equals(st) ? "ما وصل" : "skipped".equals(st) ? "تخطّينا" : current ? "ننتظر" : "";
+            LinearLayout row = ui.row(KeyTest.NAMES_AR[i], words, color, null);
+            row.setPadding(ui.px(28), ui.px(12), ui.px(28), ui.px(12));
             if (current) {
-                row.setBackground(Ui.round(0xFFFFFFFF, ui.px(20)));
-                ((TextView) row.findViewWithTag("status")).setTextColor(Ui.onWhite(color));
-                ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(1)).setTextColor(0xFF111111);
+                row.setBackground(Ui.round(Ui.FOCUS, ui.px(Ui.RADIUS)));
+                ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0)).setTextColor(Ui.ON_FOCUS);
+                ((TextView) row.findViewWithTag("status")).setTextColor(0xFF7A5A12);
             }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.WRAP, 1);
-            p.setMarginEnd(ui.px(16));
+            p.setMarginEnd(ui.px(14));
             line.addView(row, p);
             i++;
         }
@@ -463,8 +458,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             }
             return true;
         }
-        boolean moved = keys.onKey(e);
-        if (moved) {
+        if (keys.onKey(e)) {
             Config.log("key " + keys.keys);
             renderKeys();
         }
@@ -476,107 +470,91 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         screen = "keys-done";
         h.removeCallbacks(keyTick);
         Config.log("keys done " + Json.write(keys.result().k1()) + " " + Json.write(keys.result().k2()));
-        if (auto) {
-            finishRun(keys.result(), usbExtra == null ? null : "yes".equals(usbExtra));
-            return;
-        }
-        clear("usb");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("فيه فلاشة موصّلة بالتلفزيون الحين؟", 52, Ui.FG, true));
-        col.addView(ui.text("نشوف إذا التلفزيون يقرأها. ما نفتح ملفاتها ولا نقرأ اسمها.", 28, Ui.DIM, false));
-        LinearLayout b = ui.column();
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ui.px(520), Ui.WRAP);
-        bp.topMargin = ui.px(40);
-        col.addView(b, bp);
-        final KeyTest.Result kr = keys.result();
-        TextView no = ui.button("لا", v -> finishRun(kr, null));
-        b.addView(ui.button("نعم", v -> finishRun(kr, true)), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        b.addView(no, ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        no.requestFocus();
+        finishRun(keys.result());
     }
 
-    // ------------------------------------------------------------ the report, consent and sending
+    // ------------------------------------------------------------ the result, then sending
 
-    private void finishRun(KeyTest.Result kr, Boolean usb) {
+    private void finishRun(KeyTest.Result kr) {
         clear("finishing");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("نجهّز النتيجة…", 56, Ui.FG, true));
+        LinearLayout col = page();
+        col.addView(ui.title("نجهّز النتيجة…"));
         new Thread(() -> {
-            checks = runner.finish(kr, usb);
-            h.post(() -> {
-                Boolean consent = Config.sendConsent(this);
-                if (auto) proceed(sendExtra != null && sendExtra);
-                else if (consent == null) showConsent();
-                else proceed(consent);
-            });
+            checks = runner.finish(kr, null);   // the USB drive is not asked in the person's path (U1 SKIP)
+            h.post(this::resultReady);
         }, "doctor-finish").start();
     }
 
-    /** mockup 04: once, before the first report */
-    private void showConsent() {
-        clear("consent");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("نرسل تقرير الفحص؟", 56, Ui.FG, true));
-        String[] lines = {
-            "اللي يروح: نوع التلفزيون، نسخة أندرويد، نسخ تطبيقاتنا، ونتيجة كل فحص.",
-            "اللي ما يروح أبد: اسم الشبكة، العناوين، الرقم التسلسلي، الحسابات، الموقع، وأي شي تكتبه.",
-            "يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه.",
-            "تقدر تغيّر رأيك من شاشة البداية.",
-        };
-        for (String l : lines) {
-            TextView t = ui.text(l, 28, Ui.DIM, false);
-            t.setPadding(0, ui.px(14), 0, 0);
-            col.addView(t);
-        }
-        LinearLayout b = ui.column();
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ui.px(520), Ui.WRAP);
-        bp.topMargin = ui.px(40);
-        col.addView(b, bp);
-        TextView yes = ui.button("إرسال", v -> {
-            Config.sendConsent(this, true);
-            proceed(true);
-        });
-        b.addView(yes, ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        b.addView(ui.button("لا ترسل", v -> {
-            Config.sendConsent(this, false);
-            proceed(false);
-        }), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        // «أرسل المدينة مع التقرير» appears only when a city is known (UrTV's city setting, through the home's provider: phase 2)
-        yes.requestFocus();
-    }
-
-    private void proceed(boolean send) {
-        report = runner.report(this, send, Config.cityConsent(this));
-        String code = Codes.shortCode((String) report.get("hash"));
-        logReport(report);
+    private void resultReady() {
+        running = false;
+        Boolean consent = Config.sendConsent(this);
+        boolean send = auto ? Boolean.TRUE.equals(sendExtra) : Boolean.TRUE.equals(consent);
+        build(send);
         Map<String, String> now = Classes.statuses(checks, null);
         recheckLine = recheckWords(now);
         Config.put(this, "last_statuses", Json.write(new TreeMap<String, Object>(now)));
         Config.put(this, "last_versions", versions());
-        Config.put(this, "last_code", code);
+        showResults();
+        loadCompare();
+        if (send) send(false);
+    }
+
+    private void build(boolean send) {
+        report = runner.report(this, send, Config.cityConsent(this));
+        logReport(report);
         Config.put(this, "last_report", Json.write(report));
-        running = false;
-        if (!send) {
-            showResults();
-            loadCompare();
-            return;
+        Config.put(this, "last_code", Codes.shortCode((String) report.get("hash")));
+    }
+
+    /** sends the report; firstTime: the person just said yes, so the «وصل التقرير» screen follows */
+    private void send(boolean firstTime) {
+        sendState = "sending";
+        if (firstTime) {
+            clear("sending");
+            page().addView(ui.title("نرسل التقرير…"));
         }
-        clear("sending");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("نرسل التقرير…", 56, Ui.FG, true));
+        final Map<String, Object> rep = report;
         new Thread(() -> {
-            Map<String, Object> a = new Sender(this).report(report);
+            Map<String, Object> a = new Sender(this).report(rep);
             h.post(() -> {
                 reply = a;
-                sent = a != null;
-                Config.log("sent " + sent + (a == null ? "" : " " + Json.write(a)));
-                if (sent) {
-                    showSent();
-                    startAnalysis();
-                } else showPhone();
-                loadCompare();
+                sendState = a != null ? "sent" : "failed";
+                Config.put(this, "last_sent", a != null ? "yes" : "no");
+                Config.log("sent " + (a != null) + (a == null ? "" : " " + Json.write(a)));
+                if (firstTime) {
+                    if (a != null) showSent();
+                    else showPhone();
+                } else if ("results".equals(screen)) showResults();
+                if (a != null) startAnalysis();
             });
         }, "doctor-send").start();
+    }
+
+    /** «تم» or Back on the result: the consent question once, else done */
+    private void doneWithResult() {
+        if (!auto && Config.sendConsent(this) == null) showConsent();
+        else finish();
+    }
+
+    /** mockup 04: one question, two buttons */
+    void showConsent() {
+        clear("consent");
+        LinearLayout col = page();
+        col.addView(ui.title("نرسل تقرير الفحص؟"));
+        col.addView(ui.line("يروح: نوع التلفزيون ونتيجة الفحص."));
+        col.addView(ui.line("ما يروح أبد: اسم الواي فاي، حساباتك، موقعك، أو أي شي تكتبه."));
+        col.addView(ui.line("يقرأه برنامج عند شركة نتعامل معها عشان نلقى السبب أسرع."));
+        LinearLayout b = buttons(col);
+        TextView yes = add(b, ui.button("إرسال", true, v -> {
+            Config.sendConsent(this, true);
+            build(true);   // the report now says the person agreed
+            send(true);
+        }));
+        add(b, ui.button("لا ترسل", false, v -> {
+            Config.sendConsent(this, false);
+            finish();
+        }));
+        yes.requestFocus();
     }
 
     private String versions() {
@@ -608,13 +586,13 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             try {
                 Map<String, Object> med = Json.obj(Json.parse(r.text()));
                 Check k2 = Rules.find(checks, "K2"), s7 = Rules.find(checks, "S7"), s1 = Rules.find(checks, "S1");
-                Long k2m = k2 == null || k2.raw == null ? null : Json.l(k2.raw, "median_ms", -1) < 0 ? null : Json.l(k2.raw, "median_ms", -1);
+                Long k2m = k2 == null || k2.raw == null || Json.l(k2.raw, "n", 0) == 0 ? null : Json.l(k2.raw, "median_ms", 0);
                 Long jank = s7 == null || s7.raw == null ? null : Json.l(s7.raw, "jank_pct", -1) < 0 ? null : Json.l(s7.raw, "jank_pct", -1);
                 String tier = s1 == null || s1.raw == null ? "MID" : Json.s(s1.raw, "tier");
                 String line = Compare.line(med, android.os.Build.VERSION.SDK_INT, tier, k2m, jank);
                 h.post(() -> {
                     compareLine = line;
-                    if ("results".equals(screen)) showResults();
+                    if ("results".equals(screen) && line != null) showResults();
                 });
             } catch (RuntimeException ignored) { }
         }, "doctor-compare").start();
@@ -629,43 +607,68 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         for (Check c : checks) Config.log("result " + c.id + " " + c.verdict + " " + c.why);
     }
 
-    // ------------------------------------------------------------ «تحليل» and the probes
-
-    private void startAnalysis() {
-        if (reply == null || !Boolean.TRUE.equals(reply.get("analyse"))) {
-            analysisState = "done";
+    /** «آخر نتيجة»: the last report as it was kept, with the answer the server decided later */
+    private void showLast() {
+        try {
+            report = Json.obj(Json.parse(Config.get(this, "last_report")));
+            checks = Report.checksOf(report);
+        } catch (RuntimeException e) {
+            showStart();
             return;
         }
+        runner = new Runner(this, this, false);
+        reply = null;
+        analysis = null;
+        compareLine = recheckLine = null;
+        boolean wasSent = "yes".equals(Config.get(this, "last_sent"));
+        sendState = wasSent ? "sent" : "none";
+        analysisState = "none";
+        showResults();
+        if (wasSent) {
+            final String install = (String) report.get("install"), hash = (String) report.get("hash");
+            new Thread(() -> {
+                Map<String, Object> a = new Sender(this).analysisLater(install, hash);
+                h.post(() -> {
+                    if (a != null && "done".equals(a.get("status"))) {
+                        analysis = a;
+                        analysisState = "done";
+                        if ("results".equals(screen)) showResults();
+                    }
+                });
+            }, "doctor-last").start();
+        }
+    }
+
+    // ------------------------------------------------------------ the probes (the server's investigation)
+
+    private void startAnalysis() {
+        if (reply == null || !Boolean.TRUE.equals(reply.get("analyse"))) return;
         analysisState = "probing";
+        if ("results".equals(screen)) showResults();
         final Map<String, Object> rep = report;
         new Thread(() -> {
             AndroidDevice dev = new AndroidDevice(runner, this);
             Map<String, Object> a = new Sender(this).analyse(rep, dev, round -> h.post(() -> {
                 probeRound = round;
-                if ("analysis".equals(screen)) showAnalysis();
+                if ("results".equals(screen)) showResults();
             }), trail);
             h.post(() -> {
                 analysis = a;
                 analysisState = "done".equals(a.get("status")) ? "done" : "later";
                 Config.log("analysis " + Json.write(a));
-                if ("analysis".equals(screen) || "results".equals(screen)) refresh();
+                if ("results".equals(screen)) showResults();
             });
         }, "doctor-analyse").start();
     }
 
-    private void refresh() {
-        if ("analysis".equals(screen)) showAnalysis();
-        else if ("results".equals(screen)) showResults();
-    }
-
-    /** the tips to show: the local rules' and the server's, only ids we know, each once */
-    private List<String> tips() {
+    /** the tips to show: the local rules', the server rules' and the analysis', only ids we know, each once */
+    List<String> tips() {
         Set<String> t = new LinkedHashSet<>(Rules.localTips(checks, (String) report.get("home_cause"), runner.urtv(), Config.WIFI_REJOIN_APPROVED));
         for (Map<String, Object> src : new Map[] {reply, analysis}) {
             List<Object> l = src == null ? null : Json.arr(src.get("tips"));
             if (l != null) for (Object o : l) if (o instanceof String && Tips.ar((String) o) != null) t.add((String) o);
         }
-        if (!Config.WIFI_REJOIN_APPROVED) t.remove("wifi_rejoin");
+        if (!Config.WIFI_REJOIN_APPROVED || !"wizard_owns_home".equals(report.get("home_cause"))) t.remove("wifi_rejoin");
         return new ArrayList<>(t);
     }
 
@@ -682,204 +685,171 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         }
     }
 
-    private Map<String, String> fixes() {
+    /** a tip's one action on the TV: a screen of the TV's own settings that the person then uses; null: none */
+    static String[] actionOf(String tip) {
+        switch (tip) {
+            case "wifi_weak": case "captive": case "wifi_rejoin": return new String[] {"افتح إعدادات الواي فاي", "android.settings.WIFI_SETTINGS"};
+            case "clock_auto": return new String[] {"افتح إعدادات الوقت", "android.settings.DATE_SETTINGS"};
+            case "storage": return new String[] {"افتح إعدادات التطبيقات", "android.settings.MANAGE_APPLICATIONS_SETTINGS"};
+            case "remote_pair": return new String[] {"افتح إعدادات الريموت", "android.settings.BLUETOOTH_SETTINGS"};
+            default: return null;
+        }
+    }
+
+    /** the only screens the doctor opens for the person: the TV's own settings pages above, never one that changes anything by itself */
+    static final List<String> OPENS = java.util.Arrays.asList("android.settings.WIFI_SETTINGS", "android.settings.DATE_SETTINGS",
+        "android.settings.MANAGE_APPLICATIONS_SETTINGS", "android.settings.BLUETOOTH_SETTINGS");
+
+    private boolean openSettings(String action) {
+        if (!OPENS.contains(action)) return false;
+        Intent i = new Intent(action);
+        if (getPackageManager().resolveActivity(i, 0) == null) return false;
+        try {
+            startActivity(i);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    Map<String, String> fixes() {
         Map<String, String> f = new TreeMap<>();
         Map<String, Object> m = reply == null ? null : Json.obj(reply.get("fixes"));
         if (m != null) for (Map.Entry<String, Object> e : m.entrySet()) if (e.getValue() instanceof String) f.put(e.getKey(), (String) e.getValue());
         return f;
     }
 
-    /** mockup 07 */
-    private void showAnalysis() {
-        clear("analysis");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("تحليل", 56, Ui.FG, true));
-        Map<String, String> st = Classes.statuses(checks, fixes());
-        int problems = 0;
-        for (String s : st.values()) if (Classes.PROBLEM.equals(s)) problems++;
-        String overall = problems == 0 ? "تلفزيونك تمام، ما لقينا مشكلة." : problems == 1 ? "لقينا مشكلة وحدة." : "لقينا " + Digits.of(problems) + " مشاكل.";
-        col.addView(ui.text(overall, 34, problems == 0 ? Ui.OK : Ui.WARN, true));
-        String state;
-        if ("probing".equals(analysisState)) state = "نفحص أكثر…" + (probeRound > 0 ? " (" + Digits.of(probeRound) + " من " + Digits.of(3) + ")" : "");
-        else if ("later".equals(analysisState)) state = "التحليل يوصل بعدين، افتح النتيجة مرة ثانية.";
-        else if (analysis != null && "unknown".equals(analysis.get("cause"))) state = "ما نعرف السبب للحين، وصلنا تقريرك.";
-        else state = sent ? "خلص التحليل." : "هذا تحليل التلفزيون نفسه، بدون إرسال.";
-        TextView s = ui.text(state, 28, Ui.DIM, false);
-        s.setPadding(0, ui.px(12), 0, ui.px(28));
-        col.addView(s);
-        List<String> tips = tips();
-        if (!tips.isEmpty()) col.addView(ui.text("الحل المقترح", 30, Ui.OK, true));
-        for (String t : tips) {
-            TextView tv = ui.text(Tips.ar(t), 30, Ui.FG, false);
-            tv.setPadding(0, ui.px(12), 0, 0);
-            col.addView(tv);
-        }
-        TextView back = ui.button("رجوع", v -> showResults());
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ui.px(420), Ui.WRAP);
-        bp.topMargin = ui.px(40);
-        col.addView(back, bp);
-        back.requestFocus();
-    }
+    /** the HOME row's reason, said before its step (the reviewer's point 7) */
+    static final String WIZARD_WHY = "إعداد التلفزيون الأول ماسك الواي فاي، وهو اللي يوقف زر الرئيسية.";
 
-    // ------------------------------------------------------------ results (mockup 03) and HOME (mockup 08)
+    // ------------------------------------------------------------ the result (mockups 03, 07 and 08 in one screen)
 
-    private void showResults() {
+    void showResults() {
         clear("results");
         Map<String, String> fixes = fixes();
         Map<String, String> st = Classes.statuses(checks, fixes);
+        List<String> tips = tips();
+
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.HORIZONTAL);
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH);
-        pp.setMargins(ui.px(100), ui.px(60), ui.px(80), ui.px(40));
+        pp.setMargins(ui.px(110), ui.px(70), ui.px(90), ui.px(40));
         root.addView(page, pp);
 
+        ScrollView sv = new ScrollView(this);
         LinearLayout main = ui.column();
-        page.addView(main, new LinearLayout.LayoutParams(0, Ui.MATCH, 1));
-        main.addView(ui.text("نتيجة الفحص", 56, Ui.FG, true));
-        int bad = 0, fixed = 0, ok = 0;
+        sv.addView(main);
+        page.addView(sv, new LinearLayout.LayoutParams(0, Ui.MATCH, 1));
+        main.addView(ui.title("نتيجة الفحص"));
+        int problems = 0, ok = 0;
         for (String s : st.values()) {
-            if (Classes.PROBLEM.equals(s)) bad++;
-            else if (Classes.FIXED.equals(s)) fixed++;
+            if (Classes.PROBLEM.equals(s) || Classes.FIXED.equals(s)) problems++;
             else if (Classes.OK.equals(s)) ok++;
         }
-        LinearLayout counts = new LinearLayout(this);
-        counts.setOrientation(LinearLayout.HORIZONTAL);
-        counts.setPadding(0, ui.px(10), 0, ui.px(14));
-        if (bad > 0) addCount(counts, Digits.of(bad) + " " + (sent ? "فيها مشكلة ووصلنا تقريرك" : "فيها مشكلة"), Ui.BAD);
-        if (fixed > 0) addCount(counts, Digits.of(fixed) + " انحلّت بتحديث", Ui.WARN);
-        addCount(counts, Digits.of(ok) + " تمام", Ui.OK);
-        main.addView(counts);
-        if (recheckLine != null) main.addView(ui.text(recheckLine, 26, Ui.OK, false));
-        if (compareLine != null) main.addView(ui.text(compareLine, 26, Ui.DIM, false));
+        TextView sum = ui.text(Classes.summary(problems), 34, Ui.FG, true);
+        sum.setPadding(0, ui.px(14), 0, 0);
+        main.addView(sum);
+        String state = stateLine();
+        if (state != null) main.addView(ui.text(state, 28, "probing".equals(analysisState) ? Ui.GOLD : Ui.DIM, false));
+        if (recheckLine != null) main.addView(ui.text(recheckLine, 28, Ui.OK, false));
+        if (compareLine != null) main.addView(ui.text(compareLine, 28, Ui.DIM, false));
+        View spacer = new View(this);
+        main.addView(spacer, new LinearLayout.LayoutParams(1, ui.px(26)));
 
-        ScrollView sv = new ScrollView(this);
-        sv.setClipToPadding(false);
-        sv.setPadding(ui.px(14), ui.px(14), ui.px(14), ui.px(14));
-        LinearLayout rows = ui.column();
-        sv.addView(rows);
-        main.addView(sv, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1));
-        List<String> tips = tips();
-        View first = null;
+        String primaryTip = null;
         for (Map.Entry<String, String> e : st.entrySet()) {
             String cls = e.getKey(), s = e.getValue();
-            int color = Classes.OK.equals(s) ? Ui.OK : Classes.PROBLEM.equals(s) ? Ui.BAD : Classes.FIXED.equals(s) ? Ui.WARN : Ui.GREY;
+            if (!Classes.PROBLEM.equals(s) && !Classes.FIXED.equals(s)) continue;
             String under = null;
-            for (String t : tips) if (cls.equals(classOfTip(t))) under = "الحل المقترح: " + Tips.ar(t);
-            final String fc = cls;
-            View row = ui.row(Classes.ar(cls), Classes.words(s, sent, fixes.get(cls)), color, under, v -> {
-                if ("home".equals(fc)) showHome();
-                else showAnalysis();
-            });
-            rows.addView(row, ui.lp(Ui.MATCH, Ui.WRAP, 12));
-            if (first == null) first = row;
+            if (Classes.FIXED.equals(s)) under = Classes.FIXED_LINE;
+            for (String t : tips) {
+                if (!cls.equals(classOfTip(t))) continue;
+                under = ("wifi_rejoin".equals(t) ? WIZARD_WHY + "\n" : "") + Tips.ar(t);
+                if (primaryTip == null && actionOf(t) != null) primaryTip = t;
+                break;
+            }
+            main.addView(ui.row(Classes.ar(cls), Classes.words(s), Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, 12));
         }
+        int unknown = 0;
+        for (String s : st.values()) if (Classes.UNKNOWN.equals(s)) unknown++;
+        if (ok > 0) main.addView(ui.row(Classes.okLine(ok), null, Ui.OK, null), ui.lp(Ui.MATCH, Ui.WRAP, 12));
+        if (unknown > 0) main.addView(ui.text(unknown == 1 ? "وشي واحد ما قدرنا نفحصه في هذا التلفزيون." : "و" + Digits.of(unknown) + " أشياء ما قدرنا نفحصها في هذا التلفزيون.", 26, Ui.FAINT, false));
 
         LinearLayout side = ui.column();
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.px(520), Ui.MATCH);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.px(520), Ui.WRAP);
         sp.setMarginStart(ui.px(60));
-        sp.topMargin = ui.px(190);
+        sp.topMargin = ui.px(150);
         page.addView(side, sp);
-        side.addView(ui.button("تحليل", v -> showAnalysis()), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        side.addView(ui.button("افحص مرة ثانية", v -> startRun(quick)), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        side.addView(ui.button("رجوع", v -> showStart()), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        String code = Codes.shortCode((String) report.get("hash"));
-        side.addView(ui.text((sent ? "أرسلنا التقرير، رقمه " : "رقم التقرير ") + code, 24, Ui.FAINT, false));
-        if (!sent && Boolean.TRUE.equals(Config.sendConsent(this))) {
-            side.addView(ui.button("أرسل بالجوال", v -> showPhone()), ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        }
-        if (first != null) first.requestFocus();
+        TextView primary;
+        final String[] act = primaryTip == null ? null : actionOf(primaryTip);
+        if (act != null) primary = add(side, ui.button(act[0], true, v -> { if (!openSettings(act[1])) doneWithResult(); }));
+        else primary = add(side, ui.button("تم", true, v -> doneWithResult()));
+        add(side, ui.button("افحص مرة ثانية", false, v -> startRun(quick)));
+        if (act != null) add(side, ui.button("تم", false, v -> doneWithResult()));
+        if ("failed".equals(sendState)) add(side, ui.button("أرسل بالجوال", false, v -> showPhone()));
+        primary.requestFocus();
     }
 
-    private void addCount(LinearLayout l, String s, int color) {
-        TextView t = ui.text(s, 28, color, false);
-        t.setPadding(0, 0, 0, 0);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP);
-        p.setMarginEnd(ui.px(40));
-        l.addView(t, p);
-    }
-
-    private void showHome() {
-        clear("home");
-        LinearLayout col = page(100, 100);
-        col.addView(ui.text("زر الرئيسية", 56, Ui.FG, true));
-        String cause = (String) report.get("home_cause");
-        String words;
-        int color;
-        if ("ok".equals(cause)) {
-            words = "الرئيسية تمام";
-            color = Ui.OK;
-        } else if ("not_installed".equals(cause)) {
-            words = "UrTV مو مثبّت، فما فيه شي نفحصه هنا";
-            color = Ui.GREY;
-        } else {
-            words = sent ? "زر الرئيسية ما يفتح تلفزيونك، ووصلنا تقريرك" : "زر الرئيسية ما يفتح تلفزيونك";
-            color = Ui.BAD;
+    /** the state said once, at the top */
+    String stateLine() {
+        if ("probing".equals(analysisState)) return "نفحص أكثر…";
+        if ("sending".equals(sendState)) return "نرسل التقرير…";
+        if ("failed".equals(sendState)) return "ما قدرنا نرسل التقرير.";
+        if ("sent".equals(sendState)) {
+            if (analysis != null && "unknown".equals(analysis.get("cause"))) return "وصلنا تقريرك، وما نعرف السبب للحين.";
+            return "وصلنا تقريرك.";
         }
-        TextView t = ui.text(words, 36, color, true);
-        t.setPadding(0, ui.px(20), 0, ui.px(20));
-        col.addView(t);
-        String fix = fixes().get("home");
-        if (fix != null) col.addView(ui.text(Classes.words(Classes.FIXED, sent, fix), 30, Ui.WARN, false));
-        for (String tip : tips()) {
-            if (!"home".equals(classOfTip(tip))) continue;
-            col.addView(ui.text("الحل المقترح", 30, Ui.OK, true));
-            col.addView(ui.text(Tips.ar(tip), 30, Ui.FG, false));
-        }
-        TextView back = ui.button("رجوع", v -> showResults());
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ui.px(420), Ui.WRAP);
-        bp.topMargin = ui.px(40);
-        col.addView(back, bp);
-        back.requestFocus();
+        return null;
     }
 
     // ------------------------------------------------------------ sent (mockup 05) and by phone (mockup 06)
 
-    /** «رمز التقرير»: big, Latin, spaced, to quote on the phone */
-    private void showSent() {
+    /** the report's number: big, Latin, to quote; shown only here and on the phone screen */
+    void showSent() {
         clear("sent");
-        LinearLayout col = page(100, 100);
+        LinearLayout col = page();
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.addView(ui.text("وصل التقرير، شكرًا", 56, Ui.FG, true));
-        TextView sub = ui.text("إذا كلّمتنا، قل لنا هذا الرمز:", 30, Ui.DIM, false);
-        sub.setPadding(0, ui.px(30), 0, ui.px(10));
+        col.addView(ui.title("وصل التقرير، شكرًا"));
+        TextView sub = ui.line("إذا كلّمتنا، قل لنا رقم التقرير:");
+        sub.setPadding(0, ui.px(30), 0, ui.px(6));
         col.addView(sub);
-        col.addView(ui.text("رمز التقرير", 30, Ui.DIM, true));
-        String code = Codes.shortCode((String) report.get("hash"));
-        TextView big = ui.text(code.replace("-", " - "), 120, Ui.FG, true);
-        big.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        TextView big = ui.text(Codes.shortCode((String) report.get("hash")).replace("-", " - "), 110, Ui.FG, true);
         big.setTextDirection(View.TEXT_DIRECTION_LTR);
         big.setLetterSpacing(0.08f);
-        big.setPadding(0, ui.px(10), 0, ui.px(40));
+        big.setPadding(0, ui.px(6), 0, ui.px(40));
         col.addView(big);
-        TextView go = ui.button("شوف النتيجة", v -> showResults());
-        col.addView(go, new LinearLayout.LayoutParams(ui.px(520), Ui.WRAP));
-        go.requestFocus();
+        TextView done = ui.button("تم", true, v -> finish());
+        col.addView(done, new LinearLayout.LayoutParams(ui.px(520), Ui.WRAP));
+        done.requestFocus();
     }
 
-    private void showPhone() {
+    void showPhone() {
         clear("phone");
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.HORIZONTAL);
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH);
-        pp.setMargins(ui.px(100), ui.px(70), ui.px(100), ui.px(50));
+        pp.setMargins(ui.px(110), ui.px(80), ui.px(110), ui.px(50));
         root.addView(page, pp);
+        ScrollView sv = new ScrollView(this);
         LinearLayout col = ui.column();
-        page.addView(col, new LinearLayout.LayoutParams(0, Ui.MATCH, 1));
-        col.addView(ui.text("ما قدرنا نرسل التقرير", 52, Ui.FG, true));
-        col.addView(ui.text("الإنترنت ما وصلنا. صوّر الرمز بالجوال واضغط «أرسل»، أو جرّب مرة ثانية.", 28, Ui.DIM, false));
-        String code = Codes.shortCode((String) report.get("hash"));
-        TextView c = ui.text("رمز التقرير " + code, 34, Ui.FG, true);
-        c.setPadding(0, ui.px(24), 0, ui.px(24));
+        sv.addView(col);
+        page.addView(sv, new LinearLayout.LayoutParams(0, Ui.MATCH, 1));
+        col.addView(ui.title("ما قدرنا نرسل التقرير"));
+        col.addView(ui.line("أرسله من جوالك:"));
+        col.addView(ui.line(Digits.of("1") + ". صوّر الرمز بكاميرا الجوال"));
+        col.addView(ui.line(Digits.of("2") + ". افتح الرابط اللي يطلع"));
+        col.addView(ui.line(Digits.of("3") + ". اضغط «أرسل»"));
+        TextView c = ui.text("رقم التقرير " + Codes.shortCode((String) report.get("hash")), 32, Ui.FG, true);
+        c.setPadding(0, ui.px(24), 0, 0);
         col.addView(c);
-        LinearLayout b = ui.column();
-        col.addView(b, new LinearLayout.LayoutParams(ui.px(520), Ui.WRAP));
-        TextView retry = ui.button("حاول مرة ثانية", v -> proceed(true));
-        b.addView(retry, ui.lp(Ui.MATCH, Ui.WRAP, 16));
-        b.addView(ui.button("شوف النتيجة", v -> showResults()), ui.lp(Ui.MATCH, Ui.WRAP, 16));
+        LinearLayout b = buttons(col);
+        TextView retry = add(b, ui.button("جرّب مرة ثانية", true, v -> send(true)));
+        add(b, ui.button("تم", false, v -> finish()));
         String link = Share.link(report);
         if (link != null) {
             QrView q = new QrView(this, link);
-            LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(ui.px(860), ui.px(860));
+            int side = Math.min(ui.px(820), getResources().getDisplayMetrics().heightPixels - ui.px(160));
+            LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(side, side);
             qp.setMarginStart(ui.px(60));
             page.addView(q, qp);
         }
@@ -905,7 +875,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         BlockingQueue<KeyEvent> q = new ArrayBlockingQueue<>(8);
         h.post(() -> {
             if (probeLine == null || probeLine.getParent() == null) {
-                probeLine = ui.text("", 44, Ui.WARN, true);
+                probeLine = ui.text("", 40, Ui.GOLD, true);
                 FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                 p.bottomMargin = ui.px(60);
                 probeLine.setBackground(Ui.round(0xEE1A1410, ui.px(20)));
@@ -994,14 +964,14 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         if ("keys".equals(screen) && keys != null) return onKeyTest(e);
         if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP) {
             switch (screen) {
-                case "results": showStart(); return true;
-                case "analysis": case "home": case "sent": case "phone": if (report != null) { showResults(); return true; } break;
+                case "results": doneWithResult(); return true;
                 case "privacy": showStart(); return true;
-                case "running": case "finishing": case "sending": case "usb": return true;
+                case "consent": case "sent": case "phone": finish(); return true;
+                case "running": case "finishing": case "sending": return true;
                 default: break;
             }
         }
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && "results".equals(screen)) return true;
         return super.dispatchKeyEvent(e);
     }
-
 }
