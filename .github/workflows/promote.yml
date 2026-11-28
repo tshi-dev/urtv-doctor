@@ -29,12 +29,11 @@ jobs:
           got=$(tr -d ' \n' < out/version.txt)
           if [ "$got" != "$WANT" ]; then echo "::error::doctor-beta holds $got, not $WANT"; exit 1; fi
           echo "sha=$(sha256sum out/urtv-doctor.apk | cut -d' ' -f1)" >> "$GITHUB_ENV"
-          echo "target=$(gh release view doctor-beta -R "$GITHUB_REPOSITORY" --json targetCommitish -q .targetCommitish)" >> "$GITHUB_ENV"
       - name: publish them on doctor-latest
         run: |
           notes="فحص تلفزيونك $WANT, promoted unchanged from doctor-beta. APK sha256 $sha."
           if ! gh release view doctor-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create doctor-latest -R "$GITHUB_REPOSITORY" --target "$target" --title doctor-latest --notes "$notes" --latest=false
+            gh release create doctor-latest -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title doctor-latest --notes "$notes"
           else
             gh release edit doctor-latest -R "$GITHUB_REPOSITORY" --notes "$notes"
           fi
