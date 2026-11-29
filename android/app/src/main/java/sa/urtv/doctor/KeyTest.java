@@ -173,7 +173,9 @@ final class KeyTest {
 
         Map<String, Object> k1() {
             Map<String, Object> m = new TreeMap<>();
-            m.put("keys", new TreeMap<String, Object>(t.keys));
+            Map<String, Object> k = new TreeMap<String, Object>(t.keys);
+            k.put("home", "skipped");   // never asked (the system keeps Home from every app); the schema lists every key
+            m.put("keys", k);
             List<Object> lat = new ArrayList<>();
             for (Long l : t.k1Latency) if (lat.size() < 40) lat.add(l);
             m.put("latency_ms", lat);

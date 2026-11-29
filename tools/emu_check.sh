@@ -101,7 +101,7 @@ const keys = k1.raw.keys;
 let bad = [];
 for (const k of ["up", "down", "left", "right", "ok", "back"]) if (keys[k] !== "got") bad.push(k + "=" + keys[k]);
 // no Home step: the system keeps Home from every app
-if ("home" in keys) bad.push("home asked");
+if (keys.home !== "skipped") bad.push("home=" + keys.home);
 if (!k2.raw || k2.raw.n !== 30) bad.push("K2 n=" + (k2.raw && k2.raw.n));
 console.log("K1 " + k1.verdict + " " + JSON.stringify(keys) + " K2 " + k2.verdict + " " + JSON.stringify(k2.raw));
 for (const c of r.checks) console.log("  " + c.id + " " + c.verdict + " " + c.why);
