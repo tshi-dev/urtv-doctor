@@ -207,12 +207,9 @@ final class KeyTest {
             return m;
         }
 
+        /** H7 is not asked (no Home step): no raw, so H7 stays SKIP not_run and the report keeps to the schema */
         Map<String, Object> h7() {
-            Map<String, Object> m = new TreeMap<>();
-            m.put("pressed", t.keys.get("home"));
-            m.put("reached_ours", null);      // the home's home_key stamp (phase 2)
-            m.put("caught_by_addon", null);
-            return m;
+            return null;
         }
     }
 }
