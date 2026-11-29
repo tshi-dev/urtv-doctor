@@ -14,7 +14,9 @@ import java.util.TreeMap;
 
 import org.junit.Test;
 
+import sa.urtv.doctor.core.Check;
 import sa.urtv.doctor.core.Fixes;
+import sa.urtv.doctor.core.Hints;
 import sa.urtv.doctor.core.Json;
 import sa.urtv.doctor.core.Tips;
 
@@ -90,6 +92,38 @@ public class FixesTest {
             }
         }
         assertTrue(shown > 0);
+    }
+
+    /** the rows' why lines: a snapshot, at most 8 words, no technical or AI words; a FAIL's words before a WARN's */
+    @Test
+    public void hints() {
+        StringBuilder sb = new StringBuilder();
+        for (String[] h : Hints.ALL) {
+            sb.append(h[0]).append('\t').append(h[1]).append('\t').append(h[2]).append('\n');
+            assertTrue("at most 8 words: " + h[2], h[2].trim().split("\\s+").length <= 8);
+            for (String w : new String[] {"ذكاء", "اصطناعي", "AI", "<", ">", "http", "·", "←"}) assertFalse(h[2], h[2].contains(w));
+        }
+        assertEquals(TestFiles.read("contract/fixtures/hint-catalogue.txt"), sb.toString());
+        List<Check> l = new ArrayList<>();
+        l.add(new Check("S2", Check.WARN, "weak_cpu", null));
+        l.add(new Check("S4", Check.FAIL, "storage_low", null));
+        assertEquals("المساحة شبه خلصت", Hints.forClass(l, "speed"));
+        assertEquals("الشبكة تطلب تسجيل دخول", Hints.of("N2", "captive"));
+        assertEquals("نسخة من تطبيقاتنا مو من عندنا", Hints.of("A1", "other_key:sa.urtv.home"));
+        assertEquals(null, Hints.of("K5", "off"));
+    }
+
+    /** the apps-row banner is a real image, 320x180 or more, at each density the UI's set gives (the tester's check) */
+    @Test
+    public void bannerIsARasterOf320x180() throws Exception {
+        assertTrue(TestFiles.read("android/app/src/main/AndroidManifest.xml").contains("android:banner=\"@drawable/banner\""));
+        assertFalse("no vector banner left to win over the images", new java.io.File(TestFiles.root(), "android/app/src/main/res/drawable/banner.xml").exists());
+        for (String d : new String[] {"xhdpi", "xxhdpi", "xxxhdpi"}) {
+            byte[] b = java.nio.file.Files.readAllBytes(new java.io.File(TestFiles.root(), "android/app/src/main/res/drawable-" + d + "/banner.png").toPath());
+            java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(b, 16, 8);
+            int w = bb.getInt(), h = bb.getInt();
+            assertTrue(d + " " + w + "x" + h, w >= 320 && h >= 180 && w * 9 == h * 16);
+        }
     }
 
     static Map<String, Object> answer(List<?> tips) {

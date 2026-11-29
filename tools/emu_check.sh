@@ -76,12 +76,6 @@ press KEYCODE_DPAD_RIGHT
 press KEYCODE_DPAD_LEFT
 press KEYCODE_DPAD_CENTER
 press KEYCODE_BACK
-# Home leaves the screen; the doctor records «left» and the step moves on; then we come back
-adb shell input keyevent KEYCODE_HOME
-wait_for "key home left" 10 || log "home not seen as leaving"
-sleep 2
-adb shell $START
-sleep 2
 press KEYCODE_PROG_RED || true
 # the app, settings and voice keys may be taken by the system on some images: Back skips each, as a person would
 for k in 190 KEYCODE_SETTINGS KEYCODE_SEARCH; do
@@ -106,8 +100,8 @@ const k1 = r.checks.find((c) => c.id === "K1"), k2 = r.checks.find((c) => c.id =
 const keys = k1.raw.keys;
 let bad = [];
 for (const k of ["up", "down", "left", "right", "ok", "back"]) if (keys[k] !== "got") bad.push(k + "=" + keys[k]);
-// Home: left where the launcher of the image takes it; some images ignore an adb HOME (the doctor then records missing, rightly)
-if (!["left", "got", "missing"].includes(keys.home)) bad.push("home=" + keys.home);
+// no Home step: the system keeps Home from every app
+if ("home" in keys) bad.push("home asked");
 if (!k2.raw || k2.raw.n !== 30) bad.push("K2 n=" + (k2.raw && k2.raw.n));
 console.log("K1 " + k1.verdict + " " + JSON.stringify(keys) + " K2 " + k2.verdict + " " + JSON.stringify(k2.raw));
 for (const c of r.checks) console.log("  " + c.id + " " + c.verdict + " " + c.why);

@@ -16,6 +16,7 @@ import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.SystemClock;
 import android.os.Environment;
 import android.os.PowerManager;
 import android.os.StatFs;
@@ -443,6 +444,26 @@ final class Reader {
     // ------------------------------------------------------------ N
 
     @SuppressWarnings("deprecation")
+    /** waits until the active network is up (validated from API 23); returns the ms waited, capped at max */
+    long settleNetwork(long max) {
+        long start = SystemClock.uptimeMillis();
+        ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+        while (SystemClock.uptimeMillis() - start < max) {
+            try {
+                if (Build.VERSION.SDK_INT >= 23) {
+                    Network n = cm.getActiveNetwork();
+                    NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
+                    if (nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) break;
+                } else {
+                    NetworkInfo ni = cm.getActiveNetworkInfo();
+                    if (ni != null && ni.isConnected()) break;
+                }
+            } catch (RuntimeException ignored) { }
+            SystemClock.sleep(500);
+        }
+        return SystemClock.uptimeMillis() - start;
+    }
+
     Map<String, Object> n1Raw() {
         Map<String, Object> m = m();
         ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);

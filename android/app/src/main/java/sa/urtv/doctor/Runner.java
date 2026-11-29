@@ -58,12 +58,20 @@ final class Runner {
         int total = STEPS.length, done = 0;
         for (String[] step : STEPS) {
             host.progress(step[1], done++, total);
+            // right after a wake or a start the network can still be coming up: wait for it (at most 10 s) before reading it
+            if (step[0].startsWith("N1")) Config.log("network settle " + r.settleNetwork(10_000) + " ms");
             for (String id : step[0].split(" ")) {
                 if (quick && !Report.QUICK.contains(id)) {
                     checks.add(Check.skip(id, "quick"));
                     continue;
                 }
                 Check ch = safe(id);
+                if (("N1".equals(id) || "N2".equals(id)) && Check.FAIL.equals(ch.verdict)) {
+                    // one more look after a short settle before calling the TV offline (the tester's unattended run)
+                    try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
+                    Config.log("check " + ch.id + " " + ch.verdict + " " + ch.why + " (again after 3 s)");
+                    ch = safe(id);
+                }
                 checks.add(ch);
                 Config.log("check " + ch.id + " " + ch.verdict + " " + ch.why);
             }

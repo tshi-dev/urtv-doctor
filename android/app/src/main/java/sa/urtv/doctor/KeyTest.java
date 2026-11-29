@@ -19,7 +19,10 @@ import sa.urtv.doctor.core.Sanitize;
  * timings and the remote's product name and ids. The screen is MainActivity's; this holds the state and the rules of a press.
  */
 final class KeyTest {
-    /** K1's steps: name, what the screen asks, the key codes that answer it */
+    /**
+     * K1's steps: name, what the screen asks, the key codes that answer it. No Home step: the system keeps Home from every app,
+     * so asking for it could only ever end in «ما وصل» (the tester's first real-TV run); H7 stays SKIP not_run.
+     */
     static final Object[][] STEPS = {
         {"up", "اضغط السهم اللي فوق", new int[] {KeyEvent.KEYCODE_DPAD_UP}},
         {"down", "اضغط السهم اللي تحت", new int[] {KeyEvent.KEYCODE_DPAD_DOWN}},
@@ -27,14 +30,13 @@ final class KeyTest {
         {"left", "اضغط السهم اليسار", new int[] {KeyEvent.KEYCODE_DPAD_LEFT}},
         {"ok", "اضغط موافق، الزر اللي بالنص", new int[] {KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, 160}},
         {"back", "اضغط رجوع", new int[] {KeyEvent.KEYCODE_BACK}},
-        {"home", "اضغط زر الرئيسية، ثم ارجع لهذا التطبيق", new int[] {KeyEvent.KEYCODE_HOME}},
         {"color", "اضغط أي زر ملوّن", new int[] {KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_PROG_GREEN, KeyEvent.KEYCODE_PROG_YELLOW, KeyEvent.KEYCODE_PROG_BLUE}},
         {"app", "اضغط زر تطبيق، مثل يوتيوب أو نتفلكس", new int[] {190, 191, 4062, 4065, 4099, KeyEvent.KEYCODE_TV_INPUT, KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_EXPLORER}},
         {"settings", "اضغط زر الإعدادات", new int[] {KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_MENU}},
         {"voice", "اضغط زر المايك", new int[] {KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST}},
     };
 
-    static final String[] NAMES_AR = {"السهم فوق", "السهم تحت", "السهم يمين", "السهم يسار", "موافق", "رجوع", "الرئيسية",
+    static final String[] NAMES_AR = {"السهم فوق", "السهم تحت", "السهم يمين", "السهم يسار", "موافق", "رجوع",
         "الأزرار الملوّنة", "أزرار التطبيقات", "الإعدادات", "زر المايك"};
 
     static final long STEP_MS = 10_000, STUCK_MS = 2_000, REPEAT_MS = 50;

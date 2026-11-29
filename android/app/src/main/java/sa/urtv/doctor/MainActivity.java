@@ -32,6 +32,7 @@ import sa.urtv.doctor.core.Classes;
 import sa.urtv.doctor.core.Codes;
 import sa.urtv.doctor.core.Digits;
 import sa.urtv.doctor.core.Fixes;
+import sa.urtv.doctor.core.Hints;
 import sa.urtv.doctor.core.Json;
 import sa.urtv.doctor.core.Report;
 import sa.urtv.doctor.core.Rules;
@@ -235,8 +236,14 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         showRunning(q);
         runner = new Runner(this, this, q);
         Config.log("run start quick=" + q);
+        // the screen stays on while the checks and the key test run (an unattended run must not sleep half way)
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         new Thread(() -> {
-            runner.runAuto();
+            try {
+                runner.runAuto();
+            } catch (RuntimeException e) {
+                Config.log("run error " + e.getClass().getSimpleName());
+            }
             h.post(() -> {
                 if (!q && (!auto || keysInAuto)) showKeys();
                 else finishRun(null);
@@ -514,13 +521,19 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         LinearLayout col = page();
         col.addView(ui.title("نجهّز النتيجة…"));
         new Thread(() -> {
-            checks = runner.finish(kr, null);   // the USB drive is not asked in the person's path (U1 SKIP)
+            try {
+                checks = runner.finish(kr, null);   // the USB drive is not asked in the person's path (U1 SKIP)
+            } catch (RuntimeException e) {
+                Config.log("done error " + e.getClass().getSimpleName());
+                throw e;
+            }
             h.post(this::resultReady);
         }, "doctor-finish").start();
     }
 
     private void resultReady() {
         running = false;
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Boolean consent = Config.sendConsent(this);
         boolean send = auto ? Boolean.TRUE.equals(sendExtra) : Boolean.TRUE.equals(consent);
         build(send);
@@ -530,6 +543,8 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         Config.put(this, "last_versions", versions());
         showResults();
         if (send) send(false);
+        // always the last line of a run, for adb and the CI: the classes' statuses in machine words
+        Config.log("done " + Json.write(new TreeMap<String, Object>(now)));
     }
 
     private void build(boolean send) {
@@ -570,23 +585,32 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     }
 
     /** mockup 04: one question, two buttons */
+    static final String[] CONSENT_LINES = {
+        "يروح: نوع التلفزيون ونتيجة الفحص.",
+        "ما يروح أبد: اسم الواي فاي، حساباتك،",
+        "موقعك، أو أي شي تكتبه.",
+        "يقرأه برنامج عند شركة نتعامل معها",
+        "عشان نلقى السبب أسرع.",
+    };
+
     void showConsent() {
         clear("consent");
         LinearLayout col = page();
         col.addView(ui.title("نرسل تقرير الفحص؟"));
-        col.addView(ui.line("يروح: نوع التلفزيون ونتيجة الفحص."));
-        col.addView(ui.line("ما يروح أبد اسم الواي فاي أو حساباتك أو موقعك أو أي شي تكتبه؛ ويقرأه برنامج عند شركة نتعامل معها عشان نلقى السبب أسرع."));
+        // at most 8 words a line
+        for (String l : CONSENT_LINES) col.addView(ui.line(l));
         LinearLayout b = buttons(col);
-        TextView yes = add(b, ui.button("إرسال", true, v -> {
+        // the default is «لا ترسل»: sending is the person's own choice, never what a stray OK press does
+        TextView no = add(b, ui.button("لا ترسل", true, v -> {
+            Config.sendConsent(this, false);
+            finish();
+        }));
+        add(b, ui.button("إرسال", false, v -> {
             Config.sendConsent(this, true);
             build(true);   // the report now says the person agreed
             send(true);
         }));
-        add(b, ui.button("لا ترسل", false, v -> {
-            Config.sendConsent(this, false);
-            finish();
-        }));
-        yes.requestFocus();
+        no.requestFocus();
     }
 
     private String versions() {
@@ -783,18 +807,21 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         for (Map.Entry<String, String> e : st.entrySet()) {
             String cls = e.getKey(), s = e.getValue();
             if (!Classes.PROBLEM.equals(s) && !Classes.FIXED.equals(s)) continue;
-            String under = null;
-            if (Classes.FIXED.equals(s)) under = Classes.FIXED_LINE;
+            // the row: why (one catalogue line, core/Hints), then what to do when the card does not already say it
+            String why = Hints.forClass(checks, cls), todo = null;
+            if ("home".equals(cls) && "wizard_owns_home".equals(report.get("home_cause"))) why = WIZARD_WHY;
             boolean onCard = false;
             for (String f : found) if (cls.equals(classOfTip(f))) onCard = true;
-            // said once: what to do is on the card when the analysis found it; the row then keeps only its reason
-            if (onCard) under = "home".equals(cls) ? WIZARD_WHY : null;
-            else for (String t : tips) {
+            if (Classes.FIXED.equals(s)) todo = Classes.FIXED_LINE;
+            else if (!onCard) for (String t : tips) {
                 if (!cls.equals(classOfTip(t))) continue;
-                under = "wifi_rejoin".equals(t) ? WIZARD_WHY + "\n" + Tips.arShort(t) : Tips.arShort(t);
+                todo = Tips.arShort(t);
                 if (primaryTip == null && actionOf(t) != null) primaryTip = t;
                 break;
             }
+            // said once: a tip that starts with the same words as the why replaces it
+            if (why != null && todo != null && todo.startsWith(why)) why = null;
+            String under = why == null ? todo : todo == null ? why : why + "\n" + todo;
             main.addView(ui.readRow(Classes.ar(cls), null, Ui.BAD, under), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 8 : 12));
         }
         int unknown = 0;
