@@ -59,7 +59,8 @@ The script also keeps `ai_usd_YYYY-MM-DD` counters there; leave them.
 Make a keystore once (`keytool -genkeypair -v -keystore doctor.jks -alias doctor -keyalg RSA -keysize 4096 -validity 10000`); keep it
 off GitHub. Add three repository secrets: `DOCTOR_KEYSTORE_B64` (`base64 -w0 doctor.jks`), `DOCTOR_KEYSTORE_PASS`,
 `DOCTOR_KEYSTORE_ALIAS`. Until they exist, every build is debug-signed (and the release workflow says so). Use the same key as UrTV's
-apps if you want A1 to count them as ours; otherwise set the variable `DOCTOR_PINNED_CERTS` to UrTV's certificate SHA-256. Then set
+apps if you want. A1 counts an app as ours when its signer is the doctor's own or UrTV's certificate (pinned in `Config.URTV_CERT`,
+bc71eeac…dab2b); the repository variable `DOCTOR_PINNED_CERTS` can add more (comma-separated). Then set
 `DOCTOR_CERT` above to the doctor's certificate digest (the release workflow prints it).
 
 Debug builds are signed by a key made on each CI runner, so a newer debug APK cannot install over an older one: uninstall first

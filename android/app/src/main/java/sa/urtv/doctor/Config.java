@@ -25,8 +25,11 @@ final class Config {
     static final String KNOWN_FIXES_URL = "https://raw.githubusercontent.com/tshi-dev/urtv-data/data/doctor/known-fixes.json";
     static final String PRIVACY_URL = "https://github.com/tshi-dev/urtv-doctor/blob/main/docs/PRIVACY.md";
 
-    /** certificates (SHA-256) also counted as ours besides the doctor's own: none until the owner's release key exists */
-    static final String[] PINNED = BuildConfig.PINNED_CERTS.isEmpty() ? new String[0] : BuildConfig.PINNED_CERTS.split(",");
+    /** UrTV's own signing certificate (SHA-256): the same on every UrTV build (read from a TV and from the 4.3.6 and 4.3.7 APKs) */
+    static final String URTV_CERT = "bc71eeacc4614d3c165129898b8fea979c75f8918c355070e84436e3183dab2b";
+
+    /** certificates counted as ours besides the doctor's own: UrTV's, and any the build adds (DOCTOR_PINNED_CERTS) */
+    static final String[] PINNED = (URTV_CERT + (BuildConfig.PINNED_CERTS.isEmpty() ? "" : "," + BuildConfig.PINNED_CERTS)).split(",");
 
     static boolean pinned(String cert) {
         for (String p : PINNED) if (p.trim().equalsIgnoreCase(cert)) return true;

@@ -640,7 +640,9 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         int n = (s.length() + 2999) / 3000;
         Config.log("report-begin " + n + " " + r.get("hash"));
         for (int i = 0; i < n; i++) Config.log("report-part " + i + " " + s.substring(i * 3000, Math.min(s.length(), (i + 1) * 3000)));
-        Config.log("report-end " + Codes.shortCode((String) r.get("hash")));
+        // this build's own code, labelled: a report built again after «إرسال» has a new hash, and the code that counts is the
+        // server's (in the «sent» line, the same as the screen's)
+        Config.log("report-end " + Codes.shortCode((String) r.get("hash")) + " local send=" + Json.obj(r.get("consent")).get("send"));
         for (Check c : checks) Config.log("result " + c.id + " " + c.verdict + " " + c.why);
     }
 

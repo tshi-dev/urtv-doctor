@@ -116,7 +116,9 @@ final class Runner {
             case "N3": return Rules.n3(r.n3Raw(quick));
             case "T1": return Rules.t1(r.t1Raw());
             case "Q1": return Rules.q1(r.q1Raw());
-            case "A1": return Rules.a1(r.a1Raw(), !BuildConfig.DEBUG || Config.PINNED.length > 0);
+            // the signer is judged against the doctor's own and UrTV's pinned certificate (Config.URTV_CERT); before that pin,
+            // every UrTV app looked «not ours» to a doctor signed with another key (the tester's TCL, other_key on sa.urtv.home)
+            case "A1": return Rules.a1(r.a1Raw(), Config.PINNED.length > 0);
             case "P1": return Rules.p1(r.p1Raw(), u);
             case "V1": return Rules.v1(r.v1Raw());
             default: return Check.skip(id, "not_automatic");
