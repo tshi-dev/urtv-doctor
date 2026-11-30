@@ -2,6 +2,7 @@ package sa.urtv.doctor;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -104,6 +105,20 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         quick = i.getBooleanExtra("quick", false);
         keysInAuto = i.getBooleanExtra("keys", false);
         sendExtra = i.hasExtra("send") ? i.getBooleanExtra("send", false) : null;
+        if (auto) wakeScreen();
+    }
+
+    /** an unattended run (adb) on a sleeping TV: turn the screen on first, so the app runs in front and the network wakes too */
+    @SuppressWarnings("deprecation")
+    private void wakeScreen() {
+        if (Build.VERSION.SDK_INT >= 27) {
+            setTurnScreenOn(true);
+            setShowWhenLocked(true);
+        }
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            | android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+            | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        Config.log("wake screen");
     }
 
     @Override

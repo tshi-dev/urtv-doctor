@@ -59,7 +59,8 @@ final class Runner {
         for (String[] step : STEPS) {
             host.progress(step[1], done++, total);
             // right after a wake or a start the network can still be coming up: wait for it (at most 10 s) before reading it
-            if (step[0].startsWith("N1")) Config.log("network settle " + r.settleNetwork(10_000) + " ms");
+            // (20 s: a TV just woken from sleep reconnects its Wi-Fi first)
+            if (step[0].startsWith("N1")) Config.log("network settle " + r.settleNetwork(20_000) + " ms");
             for (String id : step[0].split(" ")) {
                 if (quick && !Report.QUICK.contains(id)) {
                     checks.add(Check.skip(id, "quick"));
