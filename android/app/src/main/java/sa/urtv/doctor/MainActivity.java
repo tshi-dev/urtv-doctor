@@ -485,7 +485,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             LinearLayout row = ui.row(KeyTest.NAMES_AR[i], words, color, null);
             row.setPadding(ui.px(24), ui.px(8), ui.px(24), ui.px(8));
             if (current) {
-                row.setBackground(Ui.round(Ui.FOCUS, ui.rButton()));
+                row.setBackground(ui.focusBg(ui.rButton()));
                 ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0)).setTextColor(Ui.ON_FOCUS);
                 TextView stw = row.findViewWithTag("status");
                 if (stw != null) stw.setTextColor(Ui.T.onFocus(color));

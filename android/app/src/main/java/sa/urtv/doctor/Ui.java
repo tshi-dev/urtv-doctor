@@ -1,7 +1,9 @@
 package sa.urtv.doctor;
 
 import android.app.Activity;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -13,9 +15,9 @@ import android.widget.TextView;
 import sa.urtv.doctor.core.Theme;
 
 /**
- * UrTV's family theme (core/Theme, UrTV docs/design/THEME.md): light by default (the doctor has no switch, so always light): dark ink on
- * the page grey, rows and buttons a white glass with a hairline, the focus a solid dark fill with white ink, never a ring; only tiles (the
- * key test's) take scale + shadow. Corners and the button height are THEME.md's dp; the other sizes are written in 1920-wide pixels,
+ * UrTV's family theme (core/Theme, UrTV docs/design/THEME.md): the soft dark by default (the doctor has no switch, so always it): soft white
+ * ink on the slate page, rows and buttons a slate glass with a hairline, the focus a solid soft-white fill with slate ink and a 3 px ring
+ * round it (a page-coloured gap between); only tiles (the key test's) take scale + shadow. Corners and the button height are THEME.md's dp; the other sizes are written in 1920-wide pixels,
  * scaled to the screen and to the TV's font size. No pills, no «·».
  */
 final class Ui {
@@ -54,6 +56,16 @@ final class Ui {
         g.setColor(color);
         g.setCornerRadius(r);
         return g;
+    }
+
+    /** the focus: THEME.md's 3 px ring at the edge, a gap of the page, then the solid fill inside, so the ring reads on both sides */
+    Drawable focusBg(float r) {
+        int ring = Math.max(Theme.FOCUS_RING_PX, dp(1.5f)), gap = ring;
+        GradientDrawable outer = round(T.page, r);
+        outer.setStroke(ring, T.ring());
+        LayerDrawable l = new LayerDrawable(new Drawable[] {outer, round(FOCUS, Math.max(0, r - ring - gap))});
+        l.setLayerInset(1, ring + gap, ring + gap, ring + gap, ring + gap);
+        return l;
     }
 
     /** a surface at rest: its fill and THEME.md's hairline */
@@ -110,7 +122,7 @@ final class Ui {
         t.setMinHeight(dp(Theme.BUTTON_DP));
         t.setPadding(px(28), px(10), px(28), px(10));
         final GradientDrawable rest = rest(primary ? PRIMARY : 0x00000000, rButton());
-        final GradientDrawable focus = round(FOCUS, rButton());
+        final Drawable focus = focusBg(rButton());
         final int restInk = primary ? FG : DIM;
         t.setBackground(rest);
         t.setFocusable(true);
@@ -125,7 +137,8 @@ final class Ui {
     /** a result row the remote can move through to read (the look's focus fill, dark ink); it does nothing when pressed */
     LinearLayout readRow(String name, String status, int color, String under) {
         final LinearLayout r = row(name, status, color, under);
-        final GradientDrawable rest = rest(ROW, rButton()), focus = round(FOCUS, rButton());
+        final GradientDrawable rest = rest(ROW, rButton());
+        final Drawable focus = focusBg(rButton());
         r.setFocusable(true);
         r.setOnFocusChangeListener((v, has) -> {
             v.setBackground(has ? focus : rest);
@@ -164,7 +177,7 @@ final class Ui {
 
     /** a key-test tile: at rest the button glass; the current one the focus fill, larger and lifted (tiles take scale + shadow) */
     void tile(View v, boolean current) {
-        v.setBackground(current ? round(FOCUS, rButton()) : rest(ROW, rButton()));
+        v.setBackground(current ? focusBg(rButton()) : rest(ROW, rButton()));
         v.setScaleX(current ? 1.06f : 1f);
         v.setScaleY(current ? 1.06f : 1f);
         v.setElevation(current ? px(18) : 0);

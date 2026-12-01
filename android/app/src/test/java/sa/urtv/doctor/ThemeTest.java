@@ -14,18 +14,21 @@ import java.nio.file.Files;
 import sa.urtv.doctor.core.Theme;
 
 /**
- * The theme family (UrTV docs/design/THEME.md, 1 Dec 2026): the doctor is light by default, with THEME.md's colours, box, corners and
- * focus, and every word keeps 4.5:1 on what it stands on.
+ * The theme family (UrTV docs/design/THEME.md, 1 Dec 2026): the doctor is the soft dark by default, with THEME.md's colours, box, corners
+ * and focus (fill and 3 px ring), and every word keeps 4.5:1 on what it stands on, the ring 3:1 against both its neighbours.
  */
 public class ThemeTest {
 
     @Test
-    public void defaultIsLight() {
-        assertSame(Theme.LIGHT, Theme.DEFAULT);
-        assertFalse(Theme.DEFAULT.dark);
-        assertTrue(Theme.DARK.dark);
-        assertEquals(0xFFECEDEF, Theme.LIGHT.page);
-        assertEquals(0xFF14161A, Theme.LIGHT.text);
+    public void defaultIsTheSoftDark() {
+        assertSame(Theme.DARK, Theme.DEFAULT);
+        assertTrue(Theme.DEFAULT.dark);
+        assertFalse(Theme.LIGHT.dark);
+        assertEquals(0xFF1E2126, Theme.DEFAULT.page);
+        assertEquals(0xFFEEF0F2, Theme.DEFAULT.text);
+        // soft: no pure black page, no pure white ink, text on the box well under the old 18:1 glare
+        assertTrue(Theme.DEFAULT.page != 0xFF000000 && Theme.DEFAULT.text != 0xFFFFFFFF);
+        assertTrue(Theme.contrast(Theme.DEFAULT.text, Theme.DEFAULT.box) < 15);
     }
 
     @Test
@@ -50,8 +53,8 @@ public class ThemeTest {
         int[][] pairs = {
             {l.page, 0xFFECEDEF}, {l.box, 0xFFFCFCFD}, {l.line, 0x1F14161A}, {l.text, 0xFF14161A}, {l.sub, 0xFF3A3E46},
             {l.accent, 0xFF14161A}, {l.warn, 0xFF8E2A10}, {l.button, 0x9EFFFFFF}, {l.focus, 0xF214161A}, {l.onFocus, 0xFFFFFFFF},
-            {d.page, 0xFF17181B}, {d.box, 0xFF18191C}, {d.line, 0x24FFFFFF}, {d.text, 0xFFFFFFFF}, {d.sub, 0xFFDADCE0},
-            {d.accent, 0xFFFFFFFF}, {d.warn, 0xFFFFC2B3}, {d.button, 0x6B14161A}, {d.focus, 0xF2FFFFFF}, {d.onFocus, 0xFF14161A},
+            {d.page, 0xFF1E2126}, {d.box, 0xFF25292F}, {d.line, 0x29FFFFFF}, {d.text, 0xFFEEF0F2}, {d.sub, 0xFFC4C9D0},
+            {d.accent, 0xFFEEF0F2}, {d.warn, 0xFFFFC2B3}, {d.button, 0x8C2A2E35}, {d.focus, 0xF2EEF0F2}, {d.onFocus, 0xFF1E2126},
         };
         for (int[] p : pairs) assertEquals(Integer.toHexString(p[1]), Integer.toHexString(p[0]));
     }
@@ -75,15 +78,32 @@ public class ThemeTest {
     }
 
     @Test
+    public void theFocusRingReadsOnBothSides() {
+        assertEquals(3, Theme.FOCUS_RING_PX);
+        for (Theme t : new Theme[] {Theme.LIGHT, Theme.DARK}) {
+            // the ring sits between the page (outside) and a gap of the page (inside, before the fill); cards put a box behind it
+            for (int ground : new int[] {t.page, t.box, Theme.over(t.button, t.page)}) {
+                double c = Theme.contrast(t.ring(), ground);
+                assertTrue(Integer.toHexString(t.ring()) + " ring on " + Integer.toHexString(ground) + " is " + c, c >= 3);
+            }
+        }
+    }
+
+    @Test
     public void theAppDrawsTheTheme() throws Exception {
         File root = new File(System.getProperty("doctor.root", "../.."));
         String ui = new String(Files.readAllBytes(new File(root, "android/app/src/main/java/sa/urtv/doctor/Ui.java").toPath()), StandardCharsets.UTF_8);
         assertTrue(ui.contains("Theme.DEFAULT"));
         assertTrue(ui.contains("setBackgroundColor(T.page)"));
+        assertTrue("the focus has its ring", ui.contains("setStroke(ring, T.ring())") && ui.contains("Theme.FOCUS_RING_PX"));
+        assertFalse("every focus goes through focusBg", ui.contains("round(FOCUS, rButton())"));
         assertTrue(ui.contains("Theme.BUTTON_DP") && ui.contains("Theme.RADIUS_BUTTON_DP") && ui.contains("Theme.RADIUS_BOX_DP"));
         assertFalse("no brown gradient", ui.contains("0xFF3B2A1C"));
         assertTrue("RTL kept", ui.contains("LAYOUT_DIRECTION_RTL"));
         String manifest = new String(Files.readAllBytes(new File(root, "android/app/src/main/AndroidManifest.xml").toPath()), StandardCharsets.UTF_8);
-        assertTrue("the window is light before the first frame", manifest.contains("Theme.Material.Light.NoActionBar"));
+        assertTrue("the window is dark before the first frame", manifest.contains("@android:style/Theme.Material.NoActionBar.Fullscreen"));
+        String share = new String(Files.readAllBytes(new File(root, "docs/share/index.html").toPath()), StandardCharsets.UTF_8);
+        assertTrue("the share page is the soft dark", share.contains("--bg:#1e2126") && share.contains("--text:#eef0f2"));
+        assertFalse("no OS following", share.contains("prefers-color-scheme"));
     }
 }

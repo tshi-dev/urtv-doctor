@@ -1,9 +1,9 @@
 package sa.urtv.doctor.core;
 
 /**
- * UrTV's theme family (UrTV docs/design/THEME.md, 1 Dec 2026): light by default, dark only when the person switches; the same colours,
- * corners, box and focus as every other UrTV app. The numbers are the home's GlassStyle.LIGHT / DARK, copied as UrTV's Theme.java is.
- * The doctor has no switch, so it is always {@link #DEFAULT} (light). Plain Java so the JVM tests hold it to THEME.md.
+ * UrTV's theme family (UrTV docs/design/THEME.md, 1 Dec 2026): the soft dark by default (slate, soft white), light only when the person
+ * switches; the same colours, corners, box and focus as every other UrTV app, copied as UrTV's Theme.java is. The doctor has no switch,
+ * so it is always {@link #DEFAULT} (the soft dark). Plain Java so the JVM tests hold it to THEME.md.
  */
 public final class Theme {
     /** THEME.md §3: the one box, its corners, button / row corners and height, spacing, the focus ring */
@@ -31,12 +31,16 @@ public final class Theme {
         0xFFECEDEF, 0xFFFCFCFD, 0x1F14161A, 0xFF14161A, 0xFF3A3E46, 0xFF8E2A10, 0x9EFFFFFF, 0xF214161A, 0xFFFFFFFF, 0xFFDADCE0,
         0xFF1D6B38, 0xFF7A4E00, 0xFF8FE0AC, 0xFFFFC2B3, 0xFFFFD98A);
 
+    /** the soft dark: slate page, soft white ink (no pure black, no pure white) */
     public static final Theme DARK = new Theme(true,
-        0xFF17181B, 0xFF18191C, 0x24FFFFFF, 0xFFFFFFFF, 0xFFDADCE0, 0xFFFFC2B3, 0x6B14161A, 0xF2FFFFFF, 0xFF14161A, 0xFF3A3E46,
+        0xFF1E2126, 0xFF25292F, 0x29FFFFFF, 0xFFEEF0F2, 0xFFC4C9D0, 0xFFFFC2B3, 0x8C2A2E35, 0xF2EEF0F2, 0xFF1E2126, 0xFF3A3E46,
         0xFF8FE0AC, 0xFFFFD98A, 0xFF1D6B38, 0xFF8E2A10, 0xFF7A4E00);
 
-    /** light, always, unless the person switches (the doctor has no switch) */
-    public static final Theme DEFAULT = LIGHT;
+    /** the soft dark, always, unless the person switches (the doctor has no switch) */
+    public static final Theme DEFAULT = DARK;
+
+    /** the focus ring (THEME.md §4, 3 px) in the ink colour, kept off the fill by a gap of the page, so it is at least 3:1 to both sides */
+    public int ring() { return text; }
 
     /** the colour a status word takes when its row holds the focus fill */
     public int onFocus(int status) {
