@@ -70,7 +70,8 @@ function modelView_(report) {
     urtv_installed: report.urtv.installed,
     urtv_apps: report.urtv.apps.map(function (a) { return { pkg: a.pkg, build: a.build, enabled: a.enabled }; }),
     home_cause: report.home_cause,
-    checks: report.checks.filter(function (c) { return c.verdict !== 'SKIP'; })
+    // a K1 FAIL for a key nobody pressed (doctor builds before 1010) is noise: the model never sees it
+    checks: report.checks.filter(function (c) { return c.verdict !== 'SKIP' && !isNoise_(c.id + ':' + c.verdict + ':' + c.why); })
   };
 }
 
@@ -129,6 +130,7 @@ function checkOutput_(o, earlierAsks, lastRound) {
   }).slice(0, 3);
   // the guarded tip goes only with its cause (decision 7)
   tips = tips.filter(function (t) { return t !== 'wifi_rejoin' || cause === 'wizard_owns_home'; });
+  tips = tips.filter(function (t) { return t !== 'wizard_off' || cause === 'wizard_owns_home' || cause === 'wizard_still_home'; });
   var conf = ['low', 'medium', 'high'].indexOf(o.confidence) >= 0 ? o.confidence : 'low';
   // a low-confidence pick shows nothing new: the TV keeps its generic tips (the owner's rule: nothing shown on a guess)
   if (conf === 'low') tips = [];

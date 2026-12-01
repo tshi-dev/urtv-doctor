@@ -23,6 +23,8 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- only for the Wi-Fi signal level below Android 10 (N1); the network's name and address are never read -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Doctor 1010: only when the person agreed to «نشيك بعد إعادة التشغيل»: one look at the next start and one ~10 minutes later -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -63,6 +65,21 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- the check after a restart (AfterBoot): does nothing unless the person agreed and it is not used up (2 looks, 3 days) -->
+        <receiver
+            android:name=".AfterBoot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- its second look and its sending, when the TV has a network (JobScheduler; only the system can bind it) -->
+        <service
+            android:name=".AfterJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>
 """
@@ -98,7 +115,10 @@ def main():
         const = key.upper()
         lists += "    public static final String[] %s = {\n%s\n    };\n\n" % (const, arr(pk[key]))
     lists += "    public static final String[] HOSTS_N3 = {\n%s\n    };\n\n" % arr(hosts["n3"])
-    lists += "    public static final String[] HOSTS_EXTRA = {\n%s\n    };\n}\n" % arr(hosts["extra"])
+    lists += "    public static final String[] HOSTS_EXTRA = {\n%s\n    };\n\n" % arr(hosts["extra"])
+    lists += "    /** UrTV's other data hosts (N3 reports them apart) */\n    public static final String[] HOSTS_FALLBACK = {\n%s\n    };\n\n" % arr(hosts["data_fallbacks"])
+    lists += "    /** UrTV's own keep list (optimize/lists/keep.txt): its tools never turn these off */\n    public static final String[] URTV_KEEP = {\n%s\n    };\n\n" % arr(pk["urtv_keep"])
+    lists += "    /** the apps behind the remote's own buttons and its mic (keep.txt) */\n    public static final String[] REMOTE_BUTTONS = {\n%s\n    };\n}\n" % arr(pk["remote_buttons"])
     tipsj = head + "/** The vetted safe tips (contract/tips.json): the only advice the person ever sees. */\npublic final class Tips {\n    private Tips() { }\n\n"
     tipsj += "    public static final String[] IDS = {\n%s\n    };\n\n" % arr([t["id"] for t in tips["tips"]])
     tipsj += "    public static final String[] AR = {\n%s\n    };\n\n" % "\n".join("        %s," % jstr(t["ar"]) for t in tips["tips"])

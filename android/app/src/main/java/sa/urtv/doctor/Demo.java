@@ -50,6 +50,15 @@ final class Demo {
         return Report.build(app, "0123456789ABCDEFGHJKMNPQRS", time, tv, urtv, problems(any), any ? "wizard_owns_home" : "ok", true, false, null);
     }
 
+    /** Doctor 1010: a TV without UrTV (the result shows how to install it, and keeps the run for before/after) */
+    static Map<String, Object> baseline() {
+        Map<String, Object> app = m("version", "1.0.0", "build", 1L, "cert", "0000000000000000000000000000000000000000000000000000000000000000", "channel", "doctor-beta");
+        Map<String, Object> tv = m("maker", "Demo", "model", "TV", "device", "demo", "android", "12", "sdk", 31L, "build_id", "x", "patch", "", "leanback", true, "google_tv", false);
+        Map<String, Object> urtv = m("installed", false, "apps", new ArrayList<>());
+        Map<String, Object> time = m("net", null, "source", "none", "offset_s", null);
+        return Report.build(app, "0123456789ABCDEFGHJKMNPQRS", time, tv, urtv, problems(false), "not_installed", true, false, null);
+    }
+
     static void show(MainActivity a, String screen) {
         boolean any = !"results-ok".equals(screen), one = "results-one".equals(screen) || "solution".equals(screen);
         a.runner = new Runner(a, a, false);
@@ -69,6 +78,7 @@ final class Demo {
             case "sent": a.showSent(); break;
             case "phone": a.showPhone(); break;
             case "probing": a.analysisState = "probing"; a.showResults(); break;
+            case "baseline": a.report = baseline(); a.showResults(); break;
             case "solution":
                 a.analysis = m("ok", true, "status", "done", "tips", new ArrayList<Object>(java.util.Arrays.asList("clock_auto", "restart")));
                 a.analysisState = "done";

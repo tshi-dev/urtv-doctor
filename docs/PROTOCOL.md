@@ -24,6 +24,50 @@ Answer:
 `tips` and `fixes` come from the server rules (`known.json`: `match` patterns and `fixed_in`). `analyse` is true when a
 FAIL is left that no rule explains (or the HOME cause is unknown) and the analysis is on.
 
+### What Doctor 1010 adds to a report (all optional, so older builds' reports stay valid)
+
+- `consent.after_restart`: the person's «ونشيك مرتين بعد أول إعادة تشغيل» (asked only where UrTV is installed; on by default; false
+  whenever `send` is false). Only a report with `true` can receive `op=after` looks.
+- `previous_code`: this TV's earlier report, sent before UrTV was installed (`urtv.installed` false), carried once by the first report
+  sent with UrTV, so the same TV is seen before and after.
+- `perf`: the performance snapshot over the run's first 10 s: `/proc/loadavg` ×100 at both ends, the busy share of all cores
+  (`/proc/stat`, null where Android hides it, as on 8 and newer) and the doctor's own share, total and available memory, the
+  number of running processes (`processes` on 5.0, `services` up to 7.1, else null), the top 5 by memory (old Android only; a
+  package outside our lists is only `other`), the uptime, and whether UrTV's home, screensaver and extras processes are alive
+  (null where unreadable).
+- K1's keys: `missing` now means nobody pressed the key in its 10 s (K1 SKIP `not_pressed:<key>`, never a problem); `lost` means the
+  person pressed other keys in that step and the asked one never came (FAIL `lost:<key>` for the arrows, OK, Back). `raw.other` counts
+  those presses. The server treats `K1:FAIL:missing` from builds before 1010 as noise (`known.json` `noise`): never a cause, never an
+  unexplained FAIL, never shown to the model.
+- N3's `raw.fallbacks`: UrTV's other data hosts (`contract/hosts.json` `data_fallbacks`: cdn.jsdelivr.net, tshi-dev.github.io and its
+  markets card's CORS fallbacks), probed the same way, apart from `hosts` (they do not change N3's verdict); `raw.data` is
+  `primary` (raw.githubusercontent.com answers), `fallback` (only jsDelivr or GitHub Pages does) or `none`.
+- P1's `raw.off_urtv_keep` (turned-off packages on UrTV's own `optimize/lists/keep.txt`, which its tools never turn off: so something
+  else did) and `raw.off_remote_button` (those behind a remote button or its mic: the button does nothing).
+- `home_cause` `wizard_still_home`: UrTV is the default home, but the setup wizard is enabled and still answers HOME, so the TV may
+  go back to it after a restart; its tip is `wizard_off` («إعداد تلفزيوني» → «جهّز كل شي» turns the wizard off), also given with
+  `wizard_owns_home`.
+
+## op=after: the check after a restart (Doctor 1010)
+
+```json
+{"op": "after", "after": {"schema": "urtv-doctor-after/1", "install": "<26 chars>", "code": "D-7K3Q-X9AB", "n": 1,
+  "app": {"version": "1.0.0", "build": 1010}, "tv": {"sdk": 30}, "uptime_s": 52, "boot_s": 41,
+  "home": {"default": "sa.urtv.home", "kind": "ours", "candidates": 3, "ours_enabled": true,
+           "wizard": "com.google.android.tungsten.setupwraith", "wizard_enabled": true, "wizard_home": true, "launcherx_enabled": null},
+  "took_over": "none", "consent": {"after_restart": true}}}
+```
+
+`contract/doctor-after-1.schema.json`. Sent only after a report with `consent.after_restart` true was accepted and UrTV is installed:
+look 1 at the TV's next start (`BOOT_COMPLETED`; `boot_s` is the time from power on to that moment), look 2 about 10 minutes later
+(a JobScheduler job, which also sends both once there is a network). Two looks or three days, whichever comes first, then the TV
+never does it again for that install. `home.default` and `took_over` say which app answers Home now (`none`: ours; `wizard`,
+`launcherx`, `stock`, `operator`, `other`, `no_default`); packages outside our lists are only `unlisted`/`other`.
+
+Checks: size (8 KB), the schema, `MIN_DOCTOR_BUILD`, 4 per install in 6 h, then the report's row by `code` and `install` (else
+`unknown_report`) whose report said `after_restart` true (else `no_consent`). Answer `{"ok": true, "stored": true}` (`false` for
+a look already kept). A refusal by rule is final: the TV does not resend it.
+
 ## op=analyse: the investigation loop
 
 ```json

@@ -32,6 +32,14 @@ function sigs_(report) {
     .map(function (c) { return c.id + ':' + c.verdict + ':' + c.why; });
 }
 
+// known.json's noise (Doctor 1010): signatures that are never a cause nor an unexplained FAIL, e.g. K1:FAIL:missing, which
+// doctor builds before 1010 gave a key nobody pressed
+function isNoise_(sig) {
+  var n = (known_().noise || CONTRACT.known.noise || {}).match || [];
+  for (var i = 0; i < n.length; i++) if (sig.indexOf(n[i]) === 0) return true;
+  return false;
+}
+
 function signature_(report) {
   var s = sigs_(report);
   s.sort();
@@ -41,7 +49,7 @@ function signature_(report) {
 // {cause, tips, fixes: {class: version}, explained: every FAIL is covered by a rule}
 function serverRules_(report) {
   var k = known_();
-  var sigs = sigs_(report);
+  var sigs = sigs_(report).filter(function (s) { return !isNoise_(s); });
   var out = { cause: null, tips: [], fixes: {}, explained: true };
   var hc = report.home_cause;
   var homeProblem = hc && hc !== 'ok' && hc !== 'not_installed' && hc !== 'unknown';

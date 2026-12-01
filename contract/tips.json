@@ -77,6 +77,13 @@
    "en": "If you know the Wi-Fi password: in the TV's settings forget the network and join it again",
    "when": "home_cause wizard_owns_home",
    "ar_short": "إذا تعرف كلمة سر الواي فاي\nانسَ الشبكة واتصل فيها مرة ثانية"
+  },
+  {
+   "id": "wizard_off",
+   "ar": "معالج إعداد Google الأول ما زال يقدر يصير الشاشة الرئيسية، فقد يرجع التلفزيون لشاشته بعد إعادة التشغيل. الحل: افتح UrTV ← «إعداد تلفزيوني» واضغط «جهّز كل شي»، والإعداد يطفّي المعالج",
+   "en": "Google's first-run setup wizard can still become the home screen, so the TV may go back to its own home after a restart. Fix: in UrTV open «إعداد تلفزيوني» and press «جهّز كل شي»; the setup turns the wizard off",
+   "when": "H3 wizard_home with UrTV installed: home_cause wizard_still_home or wizard_owns_home",
+   "ar_short": "قد يرجع التلفزيون لشاشته بعد إعادة التشغيل\nافتح «إعداد تلفزيوني» في UrTV\nواضغط «جهّز كل شي»، ويطفّي المعالج"
   }
  ]
 }

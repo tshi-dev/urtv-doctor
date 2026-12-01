@@ -146,10 +146,27 @@ public class CoreTest {
         Map<String, Object> keys = new TreeMap<>();
         for (String k : Rules.K1_KEYS) keys.put(k, "got");
         assertEquals(Check.PASS, Rules.k1(m("keys", keys, "stuck", 0L, "repeated", 0L)).verdict);
+        // Doctor 1010: a key nobody pressed («missing») is never a problem; only a lost one (other keys came, not it)
         keys.put("voice", "missing");
+        assertEquals("ok", Rules.k1(m("keys", keys, "stuck", 0L, "repeated", 0L)).why);
+        keys.put("voice", "lost");
         assertEquals("nothing:voice", Rules.k1(m("keys", keys, "stuck", 0L, "repeated", 0L)).why);
-        keys.put("left", "missing");
-        assertEquals("missing:left", Rules.k1(m("keys", keys, "stuck", 0L, "repeated", 0L)).why);
+        keys.put("voice", "got");
+        keys.put("back", "missing");
+        keys.put("down", "missing");
+        Check noise = Rules.k1(m("keys", keys, "stuck", 0L, "repeated", 0L));
+        assertEquals(Check.SKIP, noise.verdict);
+        assertEquals("not_pressed:down", noise.why);
+        List<Check> only = new ArrayList<>(Arrays.asList(noise));
+        assertNull("a key nobody pressed is never the cause", Rules.localCause(only, "ok"));
+        assertEquals(Classes.ABSENT, Classes.statuses(only, null).getOrDefault("remote", Classes.ABSENT));
+        keys.put("down", "got");
+        keys.put("back", "got");
+        keys.put("left", "lost");
+        Check lost = Rules.k1(m("keys", keys, "stuck", 0L, "repeated", 0L, "other", 3L));
+        assertEquals(Check.FAIL, lost.verdict);
+        assertEquals("lost:left", lost.why);
+        assertEquals("remote_keys_missing", Rules.localCause(Arrays.asList(lost), "ok"));
         keys.put("left", "got");
         assertEquals(Check.FAIL, Rules.k1(m("keys", keys, "stuck", 1L, "repeated", 0L)).verdict);
         assertEquals(Check.FAIL, Rules.k2(m("n", 10L, "unanswered", 1L, "moves", 9L, "median_ms", 50L, "worst_ms", 80L)).verdict);
@@ -178,6 +195,13 @@ public class CoreTest {
         assertEquals("not_provisioned", HomeCause.decide(true, false, null, m("provisioned", 0L), null, null, null, false));
         Map<String, Object> wiz = m("provisioned", 1L, "wizard_enabled", true, "wizard_home", true, "cast_device", false);
         assertEquals("wizard_owns_home", HomeCause.decide(true, false, h1(null, "sa.urtv.home", "ours", "com.google.android.tungsten.setupwraith", "wizard"), wiz, null, null, null, true));
+        // UrTV is the home, yet the wizard still answers HOME: after a restart the TV may go back to it (Doctor 1010)
+        assertEquals("wizard_still_home", HomeCause.decide(true, false, h1("sa.urtv.home", "sa.urtv.home", "ours", "com.google.android.tungsten.setupwraith", "wizard"), wiz, null, null, null, true));
+        assertTrue(Rules.localTips(new ArrayList<Check>(), "wizard_still_home", true, true).contains("wizard_off"));
+        assertFalse(Rules.localTips(new ArrayList<Check>(), "ok", true, true).contains("wizard_off"));
+        assertEquals("wizard_still_home", Rules.localCause(new ArrayList<Check>(), "wizard_still_home"));
+        assertEquals("معالج إعداد Google ما زال يقدر يصير الرئيسية", sa.urtv.doctor.core.Hints.of("H3", "wizard_home"));
+        assertEquals("إعداد التلفزيون الأول ما خلص", sa.urtv.doctor.core.Hints.of("H3", "not_provisioned"));
         wiz.put("cast_device", true);
         assertEquals("cast_device_wizard", HomeCause.decide(true, false, h1(null, "com.google.android.tungsten.setupwraith", "wizard"), wiz, null, null, null, true));
         assertEquals("gtv_starts_launcherx", HomeCause.decide(true, false, h1("sa.urtv.home", "sa.urtv.home", "ours"), ok3, null, null,
@@ -268,5 +292,69 @@ public class CoreTest {
         assertTrue("wifi_rejoin keeps its guard", Tips.ar("wifi_rejoin").startsWith("إذا تعرف كلمة سر الواي فاي"));
         assertTrue("and in its short words", Tips.arShort("wifi_rejoin").startsWith("إذا تعرف كلمة سر الواي فاي"));
         for (String s : Tips.AR_SHORT) assertFalse("no menu path in the short words: " + s, s.contains("←"));
+    }
+    // ------------------------------------------------------------ Doctor 1010: the performance snapshot and the check after a restart
+
+    @Test
+    public void perfParsing() {
+        long[] a = sa.urtv.doctor.core.Perf.cpuTimes("cpu  100 0 100 700 100 0 0 0 0 0");
+        long[] b = sa.urtv.doctor.core.Perf.cpuTimes("cpu  300 0 200 1300 200 0 0 0 0 0");
+        assertEquals(200L, a[0]);
+        assertEquals(1000L, a[1]);
+        assertEquals(Long.valueOf(30L), sa.urtv.doctor.core.Perf.busyPct(a, b));   // 300 busy of 1000
+        assertNull(sa.urtv.doctor.core.Perf.cpuTimes("intr 1 2 3"));
+        assertNull(sa.urtv.doctor.core.Perf.busyPct(null, b));
+        String self = "1234 (sa.urtv.doc tor) S 1 1 0 0 -1 4194624 100 0 0 0 250 50 0 0 20 0 30 0 100 0";
+        assertEquals(Long.valueOf(300L), sa.urtv.doctor.core.Perf.selfTicks(self));
+        assertEquals(Long.valueOf(25L), sa.urtv.doctor.core.Perf.selfPct(0L, 1000L, 10_000, 4));   // 10 s of CPU in 10 s on 4 cores
+        assertEquals(Long.valueOf(117L), sa.urtv.doctor.core.Perf.loadX100("1.17 0.90 0.80 2/345 6789"));
+        assertNull(sa.urtv.doctor.core.Perf.loadX100("x"));
+        assertEquals("other", sa.urtv.doctor.core.Perf.memEntry("com.example.personal", false, 90).get("pkg"));
+        assertEquals("com.netflix.ninja", sa.urtv.doctor.core.Perf.memEntry("com.netflix.ninja", true, 90).get("pkg"));
+    }
+
+    @Test
+    public void afterRestart() {
+        sa.urtv.doctor.core.After.State s = new sa.urtv.doctor.core.After.State();
+        assertFalse("not armed: never looks", sa.urtv.doctor.core.After.lookAtBoot(s, 0));
+        s.armed = true;
+        s.until = 1000 + sa.urtv.doctor.core.After.DAYS_MS;
+        assertTrue(sa.urtv.doctor.core.After.lookAtBoot(s, 2000));
+        assertFalse("after three days it never looks again", sa.urtv.doctor.core.After.lookAtBoot(s, s.until + 1));
+        assertTrue(sa.urtv.doctor.core.After.over(s, s.until + 1));
+        s.taken = 2;
+        assertFalse(sa.urtv.doctor.core.After.lookAtBoot(s, 2000));
+        s.sent = 2;
+        assertTrue("two looks sent: over", sa.urtv.doctor.core.After.over(s, 2000));
+        Map<String, Object> wiz = m("wizard", "com.google.android.tungsten.setupwraith", "wizard_enabled", true, "wizard_home", true);
+        assertEquals("none", sa.urtv.doctor.core.After.tookOver(h1("sa.urtv.home", "sa.urtv.home", "ours", "com.google.android.tungsten.setupwraith", "wizard")));
+        assertEquals("wizard", sa.urtv.doctor.core.After.tookOver(h1("com.google.android.tungsten.setupwraith", "sa.urtv.home", "ours", "com.google.android.tungsten.setupwraith", "wizard")));
+        assertEquals("launcherx", sa.urtv.doctor.core.After.tookOver(h1("com.google.android.apps.tv.launcherx", "com.google.android.apps.tv.launcherx", "stock")));
+        assertEquals("no_default", sa.urtv.doctor.core.After.tookOver(h1(null, "sa.urtv.home", "ours")));
+        Map<String, Object> f = sa.urtv.doctor.core.After.build("1.0.0", 1010, "0123456789ABCDEFGHJKMNPQRS", "D-7K3Q-X9AB", 1, 31, 95, 41L,
+            h1("com.google.android.tungsten.setupwraith", "sa.urtv.home", "ours", "com.google.android.tungsten.setupwraith", "wizard"), wiz, true);
+        assertEquals("wizard", f.get("took_over"));
+        Map<String, Object> home = Json.obj(f.get("home"));
+        assertEquals(Boolean.TRUE, home.get("ours_enabled"));
+        assertEquals(2L, home.get("candidates"));
+        assertEquals("urtv-doctor-after/1", f.get("schema"));
+        // the server's own copy of the schema accepts it (server/test checks the same shape with its validator)
+        String json = Json.write(f);
+        assertFalse(json.contains("example"));
+    }
+
+    @Test
+    public void reportCarriesTheNewFields() {
+        Map<String, Object> app = m("version", "1.0.0", "build", 1010L, "cert", "0000000000000000000000000000000000000000000000000000000000000000", "channel", "doctor-beta");
+        Map<String, Object> time = m("net", null, "source", "none", "offset_s", null);
+        Map<String, Object> r = Report.build(app, "0123456789ABCDEFGHJKMNPQRS", time, m(), m("installed", true, "apps", new ArrayList<>()),
+            new ArrayList<Check>(), "wizard_still_home", true, false, null, true, "D-7K3Q-X9AB", null);
+        assertEquals("D-7K3Q-X9AB", r.get("previous_code"));
+        assertEquals(Boolean.TRUE, Json.obj(r.get("consent")).get("after_restart"));
+        assertFalse(r.containsKey("perf"));
+        Map<String, Object> no = Report.build(app, "0123456789ABCDEFGHJKMNPQRS", time, m(), m("installed", false, "apps", new ArrayList<>()),
+            new ArrayList<Check>(), "not_installed", false, false, null, true, "bad", null);
+        assertEquals("no consent to send: none after a restart either", Boolean.FALSE, Json.obj(no.get("consent")).get("after_restart"));
+        assertFalse(no.containsKey("previous_code"));
     }
 }

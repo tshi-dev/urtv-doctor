@@ -23,6 +23,7 @@ public final class Fixes {
         for (Object o : (List<?>) tips) {
             if (!(o instanceof String) || Tips.arShort((String) o) == null) continue;
             if ("wifi_rejoin".equals(o) && !(rejoinApproved && "wizard_owns_home".equals(homeCause))) continue;
+            if ("wizard_off".equals(o) && !Rules.wizardOffFits(homeCause)) continue;
             out.add((String) o);
             if (out.size() == MAX) break;
         }

@@ -225,20 +225,26 @@ public final class Rules {
     public static final String[] K1_KEYS = {"up", "down", "left", "right", "ok", "back", "home", "color", "app", "settings", "voice"};
     static final String[] K1_MUST = {"up", "down", "left", "right", "ok", "back"};
 
+    /**
+     * K1 (Doctor 1010): a key nobody pressed is never a problem. «missing» is a step that ran out with no key at all (the person
+     * did not press: SKIP); «lost» is a step where the person pressed other keys and the asked one never arrived (FAIL for the
+     * arrows, OK and Back, WARN for the rest). Only lost keys and stuck or repeated presses make K1 a problem.
+     */
     public static Check k1(Map<String, Object> raw) {
         Map<String, Object> keys = raw == null ? null : Json.obj(raw.get("keys"));
         if (keys == null) return c("K1", Check.SKIP, "not_run", raw);
         int got = 0;
         for (String k : K1_KEYS) if ("got".equals(s(keys, k)) || "left".equals(s(keys, k))) got++;
         if (got == 0) return c("K1", Check.SKIP, "not_run", raw);
-        for (String k : K1_MUST) if ("missing".equals(s(keys, k))) return c("K1", Check.FAIL, "missing:" + k, raw);
+        for (String k : K1_MUST) if ("lost".equals(s(keys, k))) return c("K1", Check.FAIL, "lost:" + k, raw);
         Long stuck = n(raw, "stuck"), rep = n(raw, "repeated");
         if (stuck != null && stuck > 0) return c("K1", Check.FAIL, "stuck", raw);
         for (String k : K1_KEYS) if ("stuck".equals(s(keys, k))) return c("K1", Check.FAIL, "stuck:" + k, raw);
         if (rep != null && rep > 0) return c("K1", Check.WARN, "repeated", raw);
         for (String k : new String[] {"app", "voice", "settings", "color"}) {
-            if ("missing".equals(s(keys, k))) return c("K1", Check.WARN, "nothing:" + k, raw);
+            if ("lost".equals(s(keys, k))) return c("K1", Check.WARN, "nothing:" + k, raw);
         }
+        for (String k : K1_MUST) if ("missing".equals(s(keys, k))) return c("K1", Check.SKIP, "not_pressed:" + k, raw);
         return c("K1", Check.PASS, "ok", raw);
     }
 
@@ -457,7 +463,13 @@ public final class Rules {
         Check u1 = find(l, "U1");
         if (u1 != null && Check.FAIL.equals(u1.verdict)) t.add("unmountable".equals(u1.why) ? "usb_fat32" : "usb_port");
         if (wifiRejoinApproved && "wizard_owns_home".equals(homeCause)) t.add("wifi_rejoin");
+        if (wizardOffFits(homeCause)) t.add("wizard_off");
         return new ArrayList<>(t);
+    }
+
+    /** wizard_off («إعداد تلفزيوني» turns the wizard off) only where UrTV is installed and the wizard is the cause */
+    public static boolean wizardOffFits(String homeCause) {
+        return "wizard_still_home".equals(homeCause) || "wizard_owns_home".equals(homeCause);
     }
 
     /** layer 1 of «تحليل»: the first known cause the local rules can tell, or null (contract/known.json ids) */
@@ -470,7 +482,8 @@ public final class Rules {
         if (t1 != null && Check.FAIL.equals(t1.verdict)) return "clock_off";
         if (fail(l, "S4")) return "storage_low";
         if (fail(l, "S5")) return "overheating";
-        if (fail(l, "K1")) return find(l, "K1").why.startsWith("stuck") ? "remote_stuck" : "remote_keys_missing";
+        // K1 is a cause only for keys pressed and lost (a key nobody pressed is SKIP, never FAIL)
+        if (fail(l, "K1")) return find(l, "K1").why.startsWith("stuck") ? "remote_stuck" : find(l, "K1").why.startsWith("lost") ? "remote_keys_missing" : null;
         if (fail(l, "K4")) return "key_filter_app";
         if (fail(l, "K2")) return "dpad_slow";
         if (fail(l, "D2") || fail(l, "D3")) return "webview_old";

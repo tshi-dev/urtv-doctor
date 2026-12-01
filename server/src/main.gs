@@ -2,6 +2,7 @@
 // op=report     validate, fold, write the «doctor» tab; answer the code and the server rules' fixes and tips
 // op=analyse    the investigation loop: up to 3 rounds of read-only probes, then a verdict from known.json ids or "unknown"
 // op=analysis   a verdict decided after the TV stopped waiting
+// op=after      Doctor 1010: one look after a restart (urtv-doctor-after/1), linked to its report by install and code
 
 var MAX_BODY_ = 32 * 1024;
 
@@ -17,6 +18,7 @@ function doPost(e) {
     if (req.op === 'report') return json_(opReport_(req, body.length));
     if (req.op === 'analyse') return json_(opAnalyse_(req));
     if (req.op === 'analysis') return json_(opAnalysis_(req));
+    if (req.op === 'after') return json_(opAfter_(req, body.length));
   } catch (err) {
     countRefusal_('error');
     return json_({ ok: false, error: 'server' });
@@ -59,6 +61,7 @@ function opReport_(req, size) {
   if (!rateOk_('rep_' + r.install, numProp_('RATE_INSTALL_6H', 4))) return fail_('rate_install');
   var rules = serverRules_(r);
   writeReport_(r, rules);
+  countDaily_(r, rules);
   cachePutJson_('rep_' + r.hash, r);
   var analyse = !rules.explained && modelOn_();
   // to the TV: ids only (tip ids from the catalogue, fix ids); the cause stays in the sheet
@@ -147,6 +150,24 @@ function finish_(hash, key, s, verdict, rounds, trail, usd) {
     cachePutJson_(key, s);
   }
   return answer;
+}
+
+// ------------------------------------------------------------ op=after (Doctor 1010): «does it stay home after a restart?»
+
+// a look is kept only when its report is in the sheet for the same install, and that report said yes to the check after a
+// restart; at most 2 per install (n 1 and 2), each once
+function opAfter_(req, size) {
+  var a = req.after;
+  if (!a || typeof a !== 'object') return fail_('no_after');
+  if (size > 8 * 1024 || canon_(a).length > 8 * 1024) return fail_('size');
+  if (validate_(CONTRACT.after, a)) return fail_('after_schema');
+  if (a.app.build < numProp_('MIN_DOCTOR_BUILD', 0)) return fail_('old_build');
+  if (!rateOk_('after_' + a.install, 4)) return fail_('rate_after');
+  var found = reportByCode_(a.code, a.install);
+  if (!found) return fail_('unknown_report');
+  if (!found.report.consent || found.report.consent.after_restart !== true) return fail_('no_consent');
+  var stored = writeAfter_(a, found);
+  return { ok: true, stored: stored };
 }
 
 // ------------------------------------------------------------ op=analysis

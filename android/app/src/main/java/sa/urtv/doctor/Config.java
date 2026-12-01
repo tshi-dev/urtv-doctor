@@ -64,6 +64,68 @@ final class Config {
 
     static void cityConsent(Context c, boolean on) { sp(c).edit().putBoolean("city", on).apply(); }
 
+    /** «نشيك بعد إعادة التشغيل» (Doctor 1010); null: not asked (a person who agreed before 1010 never saw it: off) */
+    static Boolean afterConsent(Context c) {
+        SharedPreferences sp = sp(c);
+        return sp.contains("after") ? sp.getBoolean("after", false) : null;
+    }
+
+    static void afterConsent(Context c, boolean on) {
+        sp(c).edit().putBoolean("after", on).apply();
+        if (!on) afterOff(c);
+    }
+
+    // ------------------------------------------------------------ before and after UrTV (Doctor 1010)
+
+    /** this TV's report from before UrTV was installed, until a report with UrTV has carried it once */
+    static String baseCode(Context c) { return sp(c).getString("base_code", null); }
+
+    static void baseCode(Context c, String code) {
+        if (code == null) sp(c).edit().remove("base_code").apply();
+        else sp(c).edit().putString("base_code", code).apply();
+    }
+
+    // ------------------------------------------------------------ the check after a restart: its state (core/After)
+
+    static sa.urtv.doctor.core.After.State afterState(Context c) {
+        SharedPreferences sp = sp(c);
+        sa.urtv.doctor.core.After.State s = new sa.urtv.doctor.core.After.State();
+        s.armed = sp.getBoolean("fu_armed", false);
+        s.used = sp.getBoolean("fu_used", false);
+        s.until = sp.getLong("fu_until", 0);
+        s.taken = sp.getInt("fu_taken", 0);
+        s.sent = sp.getInt("fu_sent", 0);
+        return s;
+    }
+
+    /** armed once per install, after a report with UrTV was sent with the person's yes; never again once used */
+    static void armAfter(Context c, String code) {
+        sa.urtv.doctor.core.After.State s = afterState(c);
+        if (s.armed || s.used || code == null) return;
+        sp(c).edit().putBoolean("fu_armed", true).putLong("fu_until", System.currentTimeMillis() + sa.urtv.doctor.core.After.DAYS_MS)
+            .putString("fu_code", code).putInt("fu_taken", 0).putInt("fu_sent", 0).commit();
+        log("after armed " + code);
+    }
+
+    /** a look taken (n 1 or 2): kept until it is sent */
+    static void afterLook(Context c, int n, String json) {
+        sp(c).edit().putString("fu_look" + n, json).putInt("fu_taken", n).commit();
+    }
+
+    static void afterSent(Context c, int n) {
+        sp(c).edit().remove("fu_look" + n).putInt("fu_sent", Math.max(n, sp(c).getInt("fu_sent", 0))).commit();
+    }
+
+    /** used for good: two looks sent, three days over, or the person turned it off */
+    static void afterOff(Context c) {
+        SharedPreferences sp = sp(c);
+        if (!sp.getBoolean("fu_armed", false) && sp.getBoolean("fu_used", false)) return;
+        sp.edit().putBoolean("fu_armed", false).putBoolean("fu_used", sp.getBoolean("fu_armed", false) || sp.getBoolean("fu_used", false))
+            .remove("fu_look1").remove("fu_look2").commit();
+        AfterJob.cancel(c);
+        log("after off");
+    }
+
     static String get(Context c, String k) { return sp(c).getString(k, null); }
 
     static void put(Context c, String k, String v) { sp(c).edit().putString(k, v).apply(); }

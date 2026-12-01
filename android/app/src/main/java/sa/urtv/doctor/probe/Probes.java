@@ -35,6 +35,7 @@ public final class Probes {
         PACKAGES = Collections.unmodifiableSet(p);
         Set<String> h = new HashSet<>(Arrays.asList(Lists.HOSTS_N3));
         h.addAll(Arrays.asList(Lists.HOSTS_EXTRA));
+        h.addAll(Arrays.asList(Lists.HOSTS_FALLBACK));
         HOSTS = Collections.unmodifiableSet(h);
     }
 

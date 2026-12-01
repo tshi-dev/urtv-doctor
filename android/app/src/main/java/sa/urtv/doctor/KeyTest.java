@@ -45,6 +45,14 @@ final class KeyTest {
     final Map<String, String> keys = new LinkedHashMap<>();
     final List<Long> k1Latency = new ArrayList<>();
     int step, stuck, repeated, deviceId = -1;
+    /**
+     * Doctor 1010: keys pressed during a step that were not its key, Back, or a key an earlier step already took (a repeat of the
+     * last arrow). A step that runs out after such a press is «lost» (the person pressed, the asked key never came); one that runs
+     * out with no press at all is «missing» (nobody pressed it), which is never a problem.
+     */
+    int other;
+    private boolean stepOther;
+    private final java.util.Set<Integer> earlier = new java.util.HashSet<>();
     long stepStart = SystemClock.uptimeMillis();
     private final Map<Integer, Long> downAt = new TreeMap<>();
     private final Map<Integer, Long> lastDown = new TreeMap<>();
@@ -89,6 +97,7 @@ final class KeyTest {
         if (done || k2Phase) return false;
         Object[] s = STEPS[step];
         if (in(code, (int[]) s[2])) {
+            for (int c : (int[]) s[2]) earlier.add(c);
             keys.put((String) s[0], "got");
             k1Latency.add(Math.max(0, now - e.getEventTime()));
             next();
@@ -98,6 +107,10 @@ final class KeyTest {
             keys.put((String) s[0], "skipped");
             next();
             return true;
+        }
+        if (!earlier.contains(code) && now - stepStart > 700) {
+            other++;
+            stepOther = true;
         }
         return false;
     }
@@ -116,7 +129,7 @@ final class KeyTest {
     boolean tick() {
         if (done || k2Phase) return false;
         if (remainingMs() == 0) {
-            keys.put(stepName(), "missing");
+            keys.put(stepName(), stepOther ? "lost" : "missing");
             next();
             return true;
         }
@@ -124,6 +137,7 @@ final class KeyTest {
     }
 
     private void next() {
+        stepOther = false;
         step++;
         stepStart = SystemClock.uptimeMillis();
         if (step >= STEPS.length) k2Phase = true;
@@ -181,6 +195,7 @@ final class KeyTest {
             m.put("latency_ms", lat);
             m.put("stuck", (long) t.stuck);
             m.put("repeated", (long) t.repeated);
+            m.put("other", (long) t.other);
             return m;
         }
 

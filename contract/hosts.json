@@ -1,5 +1,5 @@
 {
- "_note": "N3 and the host probe: HTTPS HEAD only, no body kept. From UrTV docs/NETWORK.md and DataHost.java, plus the report endpoint.",
+ "_note": "N3 and the host probe: HTTPS HEAD only, no body kept. From UrTV docs/NETWORK.md and DataHost.java, plus the report endpoint. data_fallbacks: the other hosts UrTV can take its data and page from when raw.githubusercontent.com fails (jsDelivr's GitHub mirror and the project's GitHub Pages), and the two CORS fallbacks of its markets card (NETWORK.md). N3 reports them apart, so we learn whether a fallback would save a TV that cannot reach the main host.",
  "n3": [
   "raw.githubusercontent.com",
   "github.com",
@@ -23,5 +23,11 @@
   "live.kwikmotion.com",
   "serverkw.quran-uni.com",
   "script.googleusercontent.com"
+ ],
+ "data_fallbacks": [
+  "cdn.jsdelivr.net",
+  "tshi-dev.github.io",
+  "api.allorigins.win",
+  "corsproxy.io"
  ]
 }

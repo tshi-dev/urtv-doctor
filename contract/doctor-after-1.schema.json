@@ -1,0 +1,188 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://tshi-dev.github.io/UrTV/doctor/doctor-after-1.schema.json",
+ "title": "urtv-doctor-after/1: one check after a restart (Doctor 1010), sent only when the person agreed («نشيك بعد إعادة التشغيل»). Linked to its report by install and code. At most two per install (n 1 at boot, n 2 about 10 minutes later), within 3 days, never again.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "app",
+  "install",
+  "code",
+  "n",
+  "tv",
+  "uptime_s",
+  "boot_s",
+  "home",
+  "took_over",
+  "consent"
+ ],
+ "properties": {
+  "schema": {
+   "const": "urtv-doctor-after/1"
+  },
+  "app": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "version": {
+     "$ref": "#/$defs/tok"
+    },
+    "build": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    }
+   },
+   "required": [
+    "version",
+    "build"
+   ]
+  },
+  "install": {
+   "type": "string",
+   "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+  },
+  "code": {
+   "type": "string",
+   "pattern": "^D-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$"
+  },
+  "n": {
+   "enum": [
+    1,
+    2
+   ]
+  },
+  "tv": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "sdk": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    }
+   },
+   "required": [
+    "sdk"
+   ]
+  },
+  "uptime_s": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 1000000000
+  },
+  "boot_s": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0,
+   "maximum": 1000000000
+  },
+  "home": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "default": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/tok"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "kind": {
+     "enum": [
+      "ours",
+      "stock",
+      "wizard",
+      "operator",
+      "other",
+      "none"
+     ]
+    },
+    "candidates": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000000000
+    },
+    "ours_enabled": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "wizard": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/tok"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "wizard_enabled": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "wizard_home": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "launcherx_enabled": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "default",
+    "kind",
+    "candidates",
+    "ours_enabled",
+    "wizard",
+    "wizard_enabled",
+    "wizard_home",
+    "launcherx_enabled"
+   ]
+  },
+  "took_over": {
+   "enum": [
+    "none",
+    "wizard",
+    "launcherx",
+    "stock",
+    "operator",
+    "other",
+    "no_default"
+   ]
+  },
+  "consent": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "after_restart": {
+     "const": true
+    }
+   },
+   "required": [
+    "after_restart"
+   ]
+  }
+ },
+ "$defs": {
+  "tok": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9._:,/+-]{0,64}$"
+  }
+ }
+}

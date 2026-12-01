@@ -43,6 +43,7 @@ import sa.urtv.doctor.core.Check;
 import sa.urtv.doctor.core.Codes;
 import sa.urtv.doctor.core.Json;
 import sa.urtv.doctor.core.Lists;
+import sa.urtv.doctor.core.Perf;
 import sa.urtv.doctor.core.Rules;
 import sa.urtv.doctor.core.Sanitize;
 
@@ -521,6 +522,83 @@ final class Reader {
         return m;
     }
 
+    // ------------------------------------------------------------ the performance snapshot (Doctor 1010)
+
+    static String firstLine(String path) {
+        try (BufferedReader r = new BufferedReader(new FileReader(path))) {
+            return r.readLine();
+        } catch (Exception e) {
+            return null;   // Android 8 and newer usually hide /proc/stat from apps
+        }
+    }
+
+    /** the start of the 10-second window: {at, /proc/stat, /proc/loadavg, /proc/self/stat} */
+    Object[] perfStart() {
+        return new Object[] {SystemClock.elapsedRealtime(), Perf.cpuTimes(firstLine("/proc/stat")), Perf.loadX100(firstLine("/proc/loadavg")),
+            Perf.selfTicks(firstLine("/proc/self/stat"))};
+    }
+
+    @SuppressWarnings("deprecation")
+    Map<String, Object> perfEnd(Object[] s) {
+        long window = SystemClock.elapsedRealtime() - (Long) s[0];
+        long[] cpu1 = Perf.cpuTimes(firstLine("/proc/stat"));
+        Long load1 = Perf.loadX100(firstLine("/proc/loadavg"));
+        Long self1 = Perf.selfTicks(firstLine("/proc/self/stat"));
+        ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(mi);
+        Long procs = null;
+        String source = "none";
+        List<Object> top = null;
+        Boolean home = null, saver = null, extras = null;
+        // other apps' processes are visible only on old Android: all of them on 5.0, their services up to 7.1; newer: nothing
+        Map<Integer, String> pids = new TreeMap<>();
+        try {
+            if (Build.VERSION.SDK_INT < 22) {
+                List<ActivityManager.RunningAppProcessInfo> l = am.getRunningAppProcesses();
+                if (l != null) {
+                    for (ActivityManager.RunningAppProcessInfo p : l) pids.put(p.pid, p.pkgList != null && p.pkgList.length > 0 ? p.pkgList[0] : p.processName);
+                    procs = (long) l.size();
+                    source = "processes";
+                    home = saver = extras = Boolean.FALSE;
+                }
+            } else if (Build.VERSION.SDK_INT < 26) {
+                List<ActivityManager.RunningServiceInfo> l = am.getRunningServices(200);
+                if (l != null) {
+                    for (ActivityManager.RunningServiceInfo si : l) if (si.pid > 0 && si.service != null) pids.put(si.pid, si.service.getPackageName());
+                    procs = (long) pids.size();
+                    source = "services";
+                }
+            }
+        } catch (RuntimeException ignored) { }
+        for (String p : pids.values()) {
+            if (p == null) continue;
+            if (p.startsWith("sa.urtv.home")) home = Boolean.TRUE;
+            if (p.startsWith("sa.urtv.screensaver")) saver = Boolean.TRUE;
+            if (p.startsWith("sa.urtv.extras")) extras = Boolean.TRUE;
+        }
+        if (!pids.isEmpty()) {
+            try {
+                int[] ids = new int[pids.size()];
+                int i = 0;
+                for (Integer id : pids.keySet()) ids[i++] = id;
+                android.os.Debug.MemoryInfo[] mem = am.getProcessMemoryInfo(ids);
+                List<long[]> rows = new ArrayList<>();
+                for (int j = 0; j < ids.length && mem != null && j < mem.length; j++) rows.add(new long[] {mem[j].getTotalPss() / 1024L, ids[j]});
+                java.util.Collections.sort(rows, (a, b) -> Long.compare(b[0], a[0]));
+                top = new ArrayList<>();
+                for (long[] row : rows) {
+                    if (top.size() >= 5) break;
+                    String p = pids.get((int) row[1]);
+                    top.add(Perf.memEntry(p == null ? "other" : p, p != null && (listed(p) || p.startsWith("sa.urtv.")), row[0]));
+                }
+            } catch (RuntimeException ignored) { top = null; }
+        }
+        return Perf.snapshot(window, (Long) s[2], load1, Perf.busyPct((long[]) s[1], cpu1),
+            Perf.selfPct((Long) s[3], self1, window, Runtime.getRuntime().availableProcessors()), mi.totalMem / (1024 * 1024),
+            mi.availMem / (1024 * 1024), procs, source, top, SystemClock.elapsedRealtime() / 1000, home, saver, extras);
+    }
+
     static final String SPEED_URL = "https://raw.githubusercontent.com/tshi-dev/urtv-data/data/speed-512k.bin";
 
     Map<String, Object> n3Raw(boolean quick) {
@@ -539,6 +617,21 @@ final class Reader {
             ex.shutdownNow();
         }
         m.put("hosts", out);
+        // Doctor 1010: UrTV's other data hosts, apart from the list above, so we learn whether a fallback would save a TV that
+        // cannot reach raw.githubusercontent.com (a Sony BRAVIA could not)
+        List<Object> fb = new ArrayList<>();
+        ExecutorService fx = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<Map<String, Object>>> fs = new ArrayList<>();
+            for (String h : Lists.HOSTS_FALLBACK) fs.add(fx.submit(() -> Net.head(h, 6000)));
+            for (Future<Map<String, Object>> f : fs) {
+                try { fb.add(f.get(15, TimeUnit.SECONDS)); } catch (Exception e) { /* counted as missing */ }
+            }
+        } finally {
+            fx.shutdownNow();
+        }
+        m.put("fallbacks", fb);
+        m.put("data", dataPath(out, fb));
         Long speed = null;
         if (!quick) {
             Net.Reply r = Net.get(SPEED_URL, 15000, 512 * 1024);
@@ -546,6 +639,22 @@ final class Reader {
         }
         m.put("speed_kbs", speed);
         return m;
+    }
+
+    /** primary: UrTV's main data host answers; fallback: only jsDelivr or GitHub Pages does; none: neither; null: not probed */
+    static String dataPath(List<Object> hosts, List<Object> fallbacks) {
+        Boolean main = null;
+        for (Object o : hosts) {
+            Map<String, Object> x = Json.obj(o);
+            if ("raw.githubusercontent.com".equals(x.get("h"))) main = Boolean.TRUE.equals(x.get("ok"));
+        }
+        if (main == null) return null;
+        if (main) return "primary";
+        for (Object o : fallbacks) {
+            Map<String, Object> x = Json.obj(o);
+            if (("cdn.jsdelivr.net".equals(x.get("h")) || "tshi-dev.github.io".equals(x.get("h"))) && Boolean.TRUE.equals(x.get("ok"))) return "fallback";
+        }
+        return "none";
     }
 
     Map<String, Object> t1Raw() {
@@ -662,7 +771,8 @@ final class Reader {
     Map<String, Object> p1Raw() {
         Map<String, Object> m = m();
         long visible = 0, offTv = 0;
-        List<Object> offUnknown = new ArrayList<>();
+        List<Object> offUnknown = new ArrayList<>(), offKeep = new ArrayList<>(), offButton = new ArrayList<>();
+        List<String> urtvKeep = list(Lists.URTV_KEEP), buttons = list(Lists.REMOTE_BUTTONS);
         for (String p : Lists.KEEP) {
             ApplicationInfo ai = app(p);
             if (ai == null) continue;
@@ -670,8 +780,14 @@ final class Reader {
             if (!ai.enabled) {
                 offTv++;
                 if (offUnknown.size() < 10) offUnknown.add(p);
+                // Doctor 1010: UrTV's tools never turn off what is on its keep list, so one of these off was turned off by
+                // something else (a community list, another tool, the person); a remote button's app off: that button does nothing
+                if (urtvKeep.contains(p) && offKeep.size() < 10) offKeep.add(p);
+                if (buttons.contains(p) && offButton.size() < 10) offButton.add(p);
             }
         }
+        m.put("off_urtv_keep", offKeep);
+        m.put("off_remote_button", offButton);
         m.put("checked", (long) Lists.KEEP.length);
         m.put("visible", visible);
         m.put("off_ours", new ArrayList<>());   // needs UrTV's ledger (phase 2)

@@ -11,7 +11,7 @@ public final class HomeCause {
     private HomeCause() { }
 
     public static final String[] ORDER = {
-        "not_installed", "signed_other_key", "not_provisioned", "wizard_owns_home", "cast_device_wizard", "gtv_starts_launcherx",
+        "not_installed", "signed_other_key", "not_provisioned", "wizard_owns_home", "cast_device_wizard", "wizard_still_home", "gtv_starts_launcherx",
         "stock_reenabled_at_boot", "operator_launcher", "other_launcher", "no_default", "unknown_own_home", "ok"
     };
 
@@ -31,6 +31,9 @@ public final class HomeCause {
         if (wizardHome && !"ours".equals(kind)) {
             return Rules.t(h3, "cast_device") ? "cast_device_wizard" : "wizard_owns_home";
         }
+        // ours is the home today, but the wizard still answers HOME: after a restart the TV may go back to it (Doctor 1010; a
+        // Chromecast keeps its wizard for casting, so it is not this cause there)
+        if (wizardHome && "ours".equals(kind) && !Rules.t(h3, "cast_device")) return "wizard_still_home";
         if ("ours".equals(kind) && googleTv && "left".equals(Rules.s(h7, "pressed")) && Boolean.FALSE.equals(Rules.bool(h7, "reached_ours"))) {
             return "gtv_starts_launcherx";
         }

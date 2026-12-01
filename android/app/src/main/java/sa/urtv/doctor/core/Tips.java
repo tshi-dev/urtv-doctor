@@ -8,7 +8,7 @@ public final class Tips {
 
     public static final String[] IDS = {
         "wifi_weak", "captive", "clock_auto", "storage", "update", "lite_on", "restart", "remote_pair", "usb_fat32", "usb_port",
-        "wifi_rejoin"
+        "wifi_rejoin", "wizard_off"
     };
 
     public static final String[] AR = {
@@ -23,6 +23,7 @@ public final class Tips {
         "جرّب فلاشة نوعها FAT32",
         "جرّب منفذ USB ثاني",
         "إذا تعرف كلمة سر الواي فاي: من إعدادات التلفزيون انسَ الشبكة واتصل فيها مرة ثانية",
+        "معالج إعداد Google الأول ما زال يقدر يصير الشاشة الرئيسية، فقد يرجع التلفزيون لشاشته بعد إعادة التشغيل. الحل: افتح UrTV ← «إعداد تلفزيوني» واضغط «جهّز كل شي»، والإعداد يطفّي المعالج",
     };
 
     public static final String[] AR_SHORT = {
@@ -37,6 +38,7 @@ public final class Tips {
         "جرّب فلاشة ثانية نوعها FAT32",
         "جرّب منفذ USB ثاني",
         "إذا تعرف كلمة سر الواي فاي\nانسَ الشبكة واتصل فيها مرة ثانية",
+        "قد يرجع التلفزيون لشاشته بعد إعادة التشغيل\nافتح «إعداد تلفزيوني» في UrTV\nواضغط «جهّز كل شي»، ويطفّي المعالج",
     };
 
     public static final String[] EN = {
@@ -51,6 +53,7 @@ public final class Tips {
         "Try a FAT32 USB drive",
         "Try another USB port",
         "If you know the Wi-Fi password: in the TV's settings forget the network and join it again",
+        "Google's first-run setup wizard can still become the home screen, so the TV may go back to its own home after a restart. Fix: in UrTV open «إعداد تلفزيوني» and press «جهّز كل شي»; the setup turns the wizard off",
     };
 
     /** the words for a tip id, or null for an id we do not know (never shown then) */

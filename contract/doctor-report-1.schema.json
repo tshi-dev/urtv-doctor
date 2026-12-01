@@ -1378,6 +1378,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1388,6 +1389,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1398,6 +1400,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1408,6 +1411,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1418,6 +1422,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1428,6 +1433,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1438,6 +1444,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1448,6 +1455,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1458,6 +1466,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1468,6 +1477,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1478,6 +1488,7 @@
                 "left",
                 "missing",
                 "stuck",
+                "lost",
                 "skipped",
                 "none"
                ]
@@ -1512,6 +1523,11 @@
              "maximum": 1000000000
             },
             "repeated": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 1000000000
+            },
+            "other": {
              "type": "integer",
              "minimum": 0,
              "maximum": 1000000000
@@ -1924,6 +1940,71 @@
              ],
              "minimum": 0,
              "maximum": 1000000000
+            },
+            "fallbacks": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "h": {
+                "$ref": "#/$defs/tok"
+               },
+               "ok": {
+                "type": "boolean"
+               },
+               "dns_ms": {
+                "type": [
+                 "integer",
+                 "null"
+                ],
+                "minimum": 0,
+                "maximum": 1000000000
+               },
+               "ms": {
+                "type": [
+                 "integer",
+                 "null"
+                ],
+                "minimum": 0,
+                "maximum": 1000000000
+               },
+               "fail": {
+                "enum": [
+                 "",
+                 "dns",
+                 "timeout",
+                 "tls",
+                 "http"
+                ]
+               },
+               "http": {
+                "type": [
+                 "integer",
+                 "null"
+                ],
+                "minimum": 0,
+                "maximum": 1000000000
+               }
+              },
+              "required": [
+               "h",
+               "ok",
+               "dns_ms",
+               "ms",
+               "fail",
+               "http"
+              ]
+             },
+             "maxItems": 8
+            },
+            "data": {
+             "enum": [
+              "primary",
+              "fallback",
+              "none",
+              null
+             ]
             }
            },
            "required": [
@@ -2271,6 +2352,20 @@
               "boolean",
               "null"
              ]
+            },
+            "off_urtv_keep": {
+             "type": "array",
+             "items": {
+              "$ref": "#/$defs/tok"
+             },
+             "maxItems": 10
+            },
+            "off_remote_button": {
+             "type": "array",
+             "items": {
+              "$ref": "#/$defs/tok"
+             },
+             "maxItems": 10
             }
            },
            "required": [
@@ -2511,6 +2606,7 @@
     "not_provisioned",
     "wizard_owns_home",
     "cast_device_wizard",
+    "wizard_still_home",
     "gtv_starts_launcherx",
     "stock_reenabled_at_boot",
     "operator_launcher",
@@ -2530,6 +2626,9 @@
     },
     "city": {
      "type": "boolean"
+    },
+    "after_restart": {
+     "type": "boolean"
     }
    },
    "required": [
@@ -2540,6 +2639,162 @@
   "city": {
    "type": "string",
    "pattern": "^[A-Za-z][A-Za-z .'-]{0,39}$"
+  },
+  "previous_code": {
+   "type": "string",
+   "pattern": "^D-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$"
+  },
+  "perf": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "window_ms": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "load_x100_start": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "load_x100_end": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "cpu_busy_pct": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "doctor_cpu_pct": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "mem_total_mb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "mem_avail_mb": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "procs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "procs_source": {
+       "enum": [
+        "processes",
+        "services",
+        "none"
+       ]
+      },
+      "top_mem": {
+       "anyOf": [
+        {
+         "type": "array",
+         "maxItems": 5,
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "pkg": {
+            "$ref": "#/$defs/tok"
+           },
+           "mb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+           }
+          },
+          "required": [
+           "pkg",
+           "mb"
+          ]
+         }
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "uptime_s": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 1000000000
+      },
+      "urtv_alive": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "home": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "saver": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "extras": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "home",
+        "saver",
+        "extras"
+       ]
+      }
+     },
+     "required": [
+      "window_ms",
+      "load_x100_start",
+      "load_x100_end",
+      "cpu_busy_pct",
+      "doctor_cpu_pct",
+      "mem_total_mb",
+      "mem_avail_mb",
+      "procs",
+      "procs_source",
+      "top_mem",
+      "uptime_s",
+      "urtv_alive"
+     ]
+    },
+    {
+     "type": "null"
+    }
+   ]
   },
   "hash": {
    "type": "string",

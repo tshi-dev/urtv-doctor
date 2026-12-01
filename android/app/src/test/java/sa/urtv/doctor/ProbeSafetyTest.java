@@ -204,11 +204,16 @@ public class ProbeSafetyTest {
         Matcher m = Pattern.compile("uses-permission android:name=\"([^\"]+)\"").matcher(man);
         Set<String> got = new HashSet<>();
         while (m.find()) got.add(m.group(1));
+        // RECEIVE_BOOT_COMPLETED (normal): the check after a restart, only with the person's consent (Doctor 1010)
         assertEquals(new HashSet<>(Arrays.asList("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
-            "android.permission.ACCESS_WIFI_STATE")), got);
-        assertFalse(man.contains("<service"));
-        assertFalse(man.contains("<receiver"));
+            "android.permission.ACCESS_WIFI_STATE", "android.permission.RECEIVE_BOOT_COMPLETED")), got);
         assertFalse(man.contains("<provider"));
+        // exactly one receiver (the start of the TV) and one job service that only the system can bind
+        assertEquals(1, man.split("<receiver").length - 1);
+        assertEquals(1, man.split("<service").length - 1);
+        assertTrue(man.contains("android:name=\".AfterBoot\""));
+        assertTrue(man.contains("<action android:name=\"android.intent.action.BOOT_COMPLETED\" />"));
+        assertTrue(man.contains("android:name=\".AfterJob\"\n            android:exported=\"false\"\n            android:permission=\"android.permission.BIND_JOB_SERVICE\""));
     }
 
     @Test
@@ -221,7 +226,7 @@ public class ProbeSafetyTest {
         for (String k : new String[] {"ours", "stock_homes", "wizards", "operators", "keep"}) for (Object o : Json.arr(pk.get(k))) pkgs.add((String) o);
         Map<String, Object> hj = TestFiles.json("contract/hosts.json");
         Set<String> hosts = new HashSet<>();
-        for (String k : new String[] {"n3", "extra"}) for (Object o : Json.arr(hj.get(k))) hosts.add((String) o);
+        for (String k : new String[] {"n3", "extra", "data_fallbacks"}) for (Object o : Json.arr(hj.get(k))) hosts.add((String) o);
         lists.put("packages", pkgs);
         lists.put("hosts", hosts);
         for (Object o : Json.arr(c.get("probes"))) {

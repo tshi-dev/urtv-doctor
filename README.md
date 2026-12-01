@@ -11,15 +11,32 @@ default in its decisions list is what this repository builds.
 
 - **Start**: what it checks, whether UrTV is installed, «ابدأ الفحص», «فحص سريع (٣٠ ثانية)», the send setting, privacy.
 - **The automatic checks** (about a minute), then **the key test** (each key, then «يمين ثم يسار» 15 times), skippable.
-- **Consent**, once: what goes, what never goes, and «يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه».
+- **Consent**, once: what goes, what never goes, and «يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه». Where UrTV is installed, one
+  more line, on by default: «ونشيك مرتين بعد أول إعادة تشغيل» (the check after a restart, below).
 - **Sent**: «وصل التقرير، شكرًا» and a big, readable **«رمز التقرير»** (`D-XXXX-XXXX`) to quote.
 - **Results**: one status per problem class («تمام», «فيه مشكلة ووصلنا تقريرك», «انحلّت في الإصدار X، حدّث»), problems first, and
-  «الحل المقترح» only from the 11 vetted tips. Above them, when there is one, the **re-check** line: what got better
+  «الحل المقترح» only from the 12 vetted tips. Above them, when there is one, the **re-check** line: what got better
   since the last run, «بعد التحديث تحسّن: …» when a version changed.
 - **«تحليل»**: the overall answer, «نفحص أكثر…» while the investigation runs, then the tips.
+- **Without UrTV**: a card with how to install it (Downloader code `9378345`, three steps); the run is kept, and the first report
+  sent after UrTV is installed carries its code (`previous_code`), so we see the same TV before and after.
 - **By phone**, when sending fails: a QR of the report for the share page, and «حاول مرة ثانية».
 
 Arabic first, plain Gulf words, numbers in Arabic-Indic digits, focus = scale + shadow, no pills, no «·». Nothing on screen says AI.
+
+## Doctor 1010: what every report teaches us
+
+- **After a restart** (`AfterBoot`, `AfterJob`, `core/After`): with the person's yes, one look at the TV's next start and one about
+  10 minutes later: which app answers Home, the time from power on, whether the setup wizard or Google TV's home took over. Sent as
+  `op=after`, linked to the report by install and code; two looks or three days, then never again (`docs/PROTOCOL.md`).
+- **The setup wizard**: `home_cause` `wizard_still_home` when UrTV is the home but setupwraith still answers HOME, with the tip
+  `wizard_off` («إعداد تلفزيوني» → «جهّز كل شي» turns it off); H3's row says why in plain words.
+- **Data hosts**: N3 also probes UrTV's fallbacks (jsDelivr, GitHub Pages, the markets card's CORS fallbacks) and says whether the
+  data would come from the main host, a fallback, or none.
+- **Performance snapshot** (`core/Perf`): load, CPU, memory, processes, uptime, UrTV's processes, read-only.
+- **K1**: a key nobody pressed is SKIP, never FAIL; only a key pressed and lost can be the cause.
+- **P1**: which turned-off packages are on UrTV's keep list (so not UrTV's tools) and which are behind a remote button.
+- **Server**: `doctor_after` and `daily` tabs, new columns at the end of `doctor`.
 
 ## The investigation loop
 

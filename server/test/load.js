@@ -69,6 +69,7 @@ function fakeSheet() {
     appendRow: (r) => rows.push(r.slice()),
     setFrozenRows: () => {},
     getLastRow: () => rows.length,
+    getLastColumn: () => (rows[0] ? rows[0].length : 0),
     getRange: (row, col, nr, nc) => range(rows, row, col, nr || 1, nc || 1),
   };
   return sh;
@@ -88,6 +89,7 @@ function range(rows, row, col, nr, nc) {
     },
     getValue: () => (rows[row - 1] || [])[col - 1],
     setValue: (v) => { rows[row - 1][col - 1] = v; },
+    setValues: (vals) => { vals.forEach((line, i) => line.forEach((v, j) => { rows[row - 1 + i][col - 1 + j] = v; })); },
     createTextFinder: (value) => ({
       matchEntireCell() { return this; },
       findNext: () => {

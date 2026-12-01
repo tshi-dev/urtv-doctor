@@ -111,6 +111,25 @@ final class Sender {
         return a;
     }
 
+    /** op=after (Doctor 1010): one look after a restart; true when the server kept it (or refused it for good: never resent) */
+    boolean after(Map<String, Object> look) {
+        Map<String, Object> b = new TreeMap<>();
+        b.put("op", "after");
+        b.put("after", look);
+        String ep = endpoint();
+        if (ep == null) return false;
+        Net.Reply r = Net.postJson(ep, Json.write(b), 15000);
+        if (r.status != 200) return false;
+        try {
+            Map<String, Object> a = Json.obj(Json.parse(r.text()));
+            // a refusal by rule (unknown report, consent, schema) will not change: count it as done, so the TV stops asking
+            return a != null && (Boolean.TRUE.equals(a.get("ok")) || a.get("error") instanceof String && !"server".equals(a.get("error"))
+                && !((String) a.get("error")).startsWith("rate"));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** op=analysis: a verdict decided after the TV stopped waiting (kept 7 days on the server) */
     Map<String, Object> analysisLater(String install, String hash) {
         Map<String, Object> b = new TreeMap<>();

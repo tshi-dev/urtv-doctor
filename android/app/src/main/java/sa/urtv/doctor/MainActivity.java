@@ -210,6 +210,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             "يروح: نوع التلفزيون، نسخة نظامه، نسخ تطبيقاتنا، ونتيجة كل فحص بالأرقام.",
             "ما يروح أبد: اسم الواي فاي، العناوين، الرقم التسلسلي، حساباتك، موقعك، أو أي شي تكتبه.",
             "يقرأ التقرير برنامج عند شركة نتعامل معها عشان نلقى السبب أسرع.",
+            "إذا وافقت: بعد أول إعادة تشغيل نشوف مرتين أي شاشة رئيسية طلعت، ونرسلها بس.",
             "التفاصيل: github.com/tshi-dev/urtv-doctor",
         };
         for (String l : lines) col.addView(ui.line(l));
@@ -217,6 +218,17 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ui.px(900), Ui.WRAP);
         tp.topMargin = ui.px(36);
         col.addView(toggle, tp);
+        if (new Reader(this).installed("sa.urtv.home")) {
+            LinearLayout after = afterRow(Boolean.TRUE.equals(Config.afterConsent(this)), v -> {
+                Config.afterConsent(this, !Boolean.TRUE.equals(Config.afterConsent(this)));
+                showPrivacy();
+                View again = root.findViewWithTag("after-row");
+                if (again != null) again.requestFocus();
+            });
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ui.px(900), Ui.WRAP);
+            ap.topMargin = ui.px(14);
+            col.addView(after, ap);
+        }
         LinearLayout b = buttons(col);
         TextView done = add(b, ui.button("تم", true, v -> showStart()));
         done.requestFocus();
@@ -480,8 +492,9 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             }
             String st = e.getValue();
             boolean current = i == keys.step;
-            int color = "got".equals(st) || "left".equals(st) ? Ui.OK : "missing".equals(st) ? Ui.BAD : current ? Ui.GOLD : Ui.GREY;
-            String words = "got".equals(st) || "left".equals(st) ? "وصل" : "missing".equals(st) ? "ما وصل" : "skipped".equals(st) ? "تخطّينا" : "";
+            // «missing» is a step nobody pressed (Doctor 1010: no problem, said as skipped); «lost» is pressed and never arrived
+            int color = "got".equals(st) || "left".equals(st) ? Ui.OK : "lost".equals(st) ? Ui.BAD : current ? Ui.GOLD : Ui.GREY;
+            String words = "got".equals(st) || "left".equals(st) ? "وصل" : "lost".equals(st) ? "ما وصل" : "skipped".equals(st) || "missing".equals(st) ? "تخطّينا" : "";
             LinearLayout row = ui.row(KeyTest.NAMES_AR[i], words, color, null);
             row.setPadding(ui.px(24), ui.px(8), ui.px(24), ui.px(8));
             if (current) {
@@ -563,7 +576,10 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     }
 
     private void build(boolean send) {
-        report = runner.report(this, send, Config.cityConsent(this));
+        // Doctor 1010: the check after a restart only where UrTV is installed (null: not asked), and this TV's report from before
+        // UrTV, when there is one, so the server can put the same TV's before and after side by side
+        Boolean after = runner.urtv() ? Boolean.TRUE.equals(Config.afterConsent(this)) : null;
+        report = runner.report(this, send, Config.cityConsent(this), after, Config.baseCode(this));
         logReport(report);
         Config.put(this, "last_report", Json.write(report));
         Config.put(this, "last_code", Codes.shortCode((String) report.get("hash")));
@@ -584,6 +600,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
                 sendState = a != null ? "sent" : "failed";
                 Config.put(this, "last_sent", a != null ? "yes" : "no");
                 Config.log("sent " + (a != null) + (a == null ? "" : " " + Json.write(a)));
+                if (a != null) afterSent(rep, a);
                 if (firstTime) {
                     if (a != null) showSent();
                     else showPhone();
@@ -591,6 +608,16 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
                 if (a != null) startAnalysis();
             });
         }, "doctor-send").start();
+    }
+
+    /** Doctor 1010: what a sent report starts: the baseline before UrTV, its use once, and the check after a restart */
+    private void afterSent(Map<String, Object> rep, Map<String, Object> a) {
+        String code = a.get("code") instanceof String ? (String) a.get("code") : Codes.shortCode((String) rep.get("hash"));
+        boolean installed = Boolean.TRUE.equals(Json.obj(rep.get("urtv")).get("installed"));
+        if (!installed) Config.baseCode(this, code);
+        else if (rep.get("previous_code") != null) Config.baseCode(this, null);
+        Map<String, Object> consent = Json.obj(rep.get("consent"));
+        if (installed && runner.r.installed("sa.urtv.home") && Boolean.TRUE.equals(consent.get("after_restart"))) Config.armAfter(this, code);
     }
 
     /** «تم» or Back on the result: the consent question once, else done */
@@ -608,12 +635,37 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         "عشان نلقى السبب أسرع.",
     };
 
+    /** Doctor 1010: the one extra line, on by default, shown only where UrTV is installed */
+    static final String AFTER_LINE = "ونشيك مرتين بعد أول إعادة تشغيل";
+    private boolean afterChoice = true, afterRefocus;
+
+    private LinearLayout afterRow(boolean on, View.OnClickListener click) {
+        LinearLayout r = ui.readRow(AFTER_LINE, on ? "مفعّل" : "متوقف", on ? Ui.OK : Ui.GREY, null);
+        r.setOnClickListener(click);
+        r.setTag("after-row");
+        return r;
+    }
+
     void showConsent() {
         clear("consent");
         LinearLayout col = page();
         col.addView(ui.title("نرسل تقرير الفحص؟"));
         // at most 8 words a line
         for (String l : CONSENT_LINES) col.addView(ui.line(l));
+        boolean refocus = afterRefocus;
+        afterRefocus = false;
+        View afterView = null;
+        if (runner != null && runner.urtv()) {
+            // a press turns it over and draws the screen again, as the send row does in «الخصوصية»
+            afterView = afterRow(afterChoice, v -> {
+                afterChoice = !afterChoice;
+                afterRefocus = true;
+                showConsent();
+            });
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ui.px(900), Ui.WRAP);
+            ap.topMargin = ui.px(24);
+            col.addView(afterView, ap);
+        }
         LinearLayout b = buttons(col);
         // the default is «لا ترسل»: sending is the person's own choice, never what a stray OK press does
         TextView no = add(b, ui.button("لا ترسل", true, v -> {
@@ -622,10 +674,12 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         }));
         add(b, ui.button("إرسال", false, v -> {
             Config.sendConsent(this, true);
+            if (runner != null && runner.urtv()) Config.afterConsent(this, afterChoice);
             build(true);   // the report now says the person agreed
             send(true);
         }));
-        no.requestFocus();
+        if (refocus && afterView != null) afterView.requestFocus();
+        else no.requestFocus();
     }
 
     private String versions() {
@@ -732,6 +786,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             if (l != null) for (Object o : l) if (o instanceof String && Tips.ar((String) o) != null) t.add((String) o);
         }
         if (!Config.WIFI_REJOIN_APPROVED || !"wizard_owns_home".equals(report.get("home_cause"))) t.remove("wifi_rejoin");
+        if (!Rules.wizardOffFits((String) report.get("home_cause"))) t.remove("wizard_off");
         return new ArrayList<>(t);
     }
 
@@ -743,7 +798,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             case "update": return "apps";
             case "remote_pair": return "remote";
             case "usb_fat32": case "usb_port": return "usb";
-            case "wifi_rejoin": return "home";
+            case "wifi_rejoin": case "wizard_off": return "home";
             default: return null;
         }
     }
@@ -845,6 +900,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         for (String s : st.values()) if (Classes.UNKNOWN.equals(s)) unknown++;
         // what's wrong, then what to do, then the rest that is fine
         if (!found.isEmpty()) main.addView(fixCard(found), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 8 : 12));
+        if (!Boolean.TRUE.equals(Json.obj(report.get("urtv")).get("installed"))) main.addView(installCard(), ui.lp(Ui.MATCH, Ui.WRAP, ui.compact ? 8 : 12));
         if (ok > 0) main.addView(ui.readRow(Classes.okLine(ok), null, Ui.OK, null), ui.lp(Ui.MATCH, Ui.WRAP, 12));
         if (unknown > 0) main.addView(ui.text(unknown == 1 ? "وشي واحد ما قدرنا نفحصه في هذا التلفزيون." : "و" + Digits.of(unknown) + " أشياء ما قدرنا نفحصها في هذا التلفزيون.", 26, Ui.FAINT, false));
 
@@ -880,6 +936,34 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             }
         }
         // read-only words, not a control: focus goes from the card's button to the rows, never to a box with no focus look
+        return card;
+    }
+
+    /** Doctor 1010: UrTV's Downloader code (typed in Latin digits, as the Downloader app's keyboard has them) */
+    static final String DOWNLOADER_CODE = "9378345";
+    static final String[] INSTALL_LINES = {
+        "ثبّت تطبيق Downloader من المتجر",
+        "افتحه واكتب الرمز " + DOWNLOADER_CODE,
+        "ثبّت UrTV، وبعدها افحص مرة ثانية هنا",
+    };
+
+    /**
+     * Without UrTV: how to install it, and that this run is kept, so the next run (with UrTV) carries this report's code and we see
+     * the same TV before and after (previous_code)
+     */
+    private LinearLayout installCard() {
+        LinearLayout card = ui.column();
+        card.setPadding(ui.px(32), ui.px(ui.compact ? 14 : 22), ui.px(32), ui.px(ui.compact ? 14 : 22));
+        card.setBackground(Ui.round(Ui.ROW, ui.px(Ui.RADIUS)));
+        card.addView(ui.text("UrTV مو مثبّت، تبي تثبّته؟", 32, Ui.FG, true));
+        for (int i = 0; i < INSTALL_LINES.length; i++) {
+            TextView t = ui.text(Digits.of(String.valueOf(i + 1)) + ". " + INSTALL_LINES[i], 28, Ui.FG, false);
+            t.setPadding(0, ui.px(8), 0, 0);
+            card.addView(t);
+        }
+        TextView keep = ui.text("حفظنا هذا الفحص، ونقارنه بفحصك بعد UrTV.", 26, Ui.DIM, false);
+        keep.setPadding(0, ui.px(12), 0, 0);
+        card.addView(keep);
         return card;
     }
 

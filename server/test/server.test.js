@@ -30,7 +30,7 @@ test('a valid report is accepted, written and answered with the rules', () => {
   assert.strictEqual(a.ok, true);
   assert.strictEqual(a.code, g.shortCode_(r.hash));
   assert.ok(!('cause' in a), 'the cause stays in the sheet');
-  assert.deepStrictEqual(a.tips, ['wifi_rejoin']);
+  assert.deepStrictEqual(a.tips, ['wifi_rejoin', 'wizard_off'], 'the wizard owns Home: rejoin the Wi-Fi, then UrTV\'s setup turns it off');
   assert.strictEqual(a.analyse, false, 'every FAIL is explained by the rules');
   const rows = g.__sheets.doctor.rows;
   assert.strictEqual(rows.length, 2);

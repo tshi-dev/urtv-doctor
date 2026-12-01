@@ -25,7 +25,7 @@ def main():
     pk, hosts, probes = load("packages.json"), load("hosts.json"), load("probes.json")
     lists = {
         "packages": [p for k in ["ours", "stock_homes", "wizards", "operators", "keep"] for p in pk[k]],
-        "hosts": hosts["n3"] + hosts["extra"],
+        "hosts": hosts["n3"] + hosts["extra"] + hosts["data_fallbacks"],
     }
     for p in probes["probes"]:
         for name, spec in p["params"].items():
@@ -33,6 +33,7 @@ def main():
                 spec["enum"] = sorted(set(lists[spec.pop("list")]))
     contract = {
         "schema": strip(load("doctor-report-1.schema.json")),
+        "after": strip(load("doctor-after-1.schema.json")),
         "probes": strip(probes),
         "tips": strip(load("tips.json"))["tips"],
         "known": strip(load("known.json")),

@@ -28,6 +28,17 @@ public final class Report {
     public static Map<String, Object> build(Map<String, Object> app, String install, Map<String, Object> time, Map<String, Object> tv,
                                             Map<String, Object> urtv, List<Check> checks, String homeCause, boolean sendConsent,
                                             boolean cityConsent, String city) {
+        return build(app, install, time, tv, urtv, checks, homeCause, sendConsent, cityConsent, city, null, null, null);
+    }
+
+    /**
+     * Doctor 1010's additions, each left out when null: afterRestart (the person's «نشيك بعد إعادة التشغيل»), previousCode (this
+     * TV's earlier report, before UrTV was installed) and perf (the performance snapshot).
+     */
+    public static Map<String, Object> build(Map<String, Object> app, String install, Map<String, Object> time, Map<String, Object> tv,
+                                            Map<String, Object> urtv, List<Check> checks, String homeCause, boolean sendConsent,
+                                            boolean cityConsent, String city, Boolean afterRestart, String previousCode,
+                                            Map<String, Object> perf) {
         Map<String, Object> r = new TreeMap<>();
         r.put("schema", SCHEMA);
         r.put("app", app);
@@ -45,7 +56,10 @@ public final class Report {
         Map<String, Object> consent = new TreeMap<>();
         consent.put("send", sendConsent);
         consent.put("city", cityConsent && city != null);
+        if (afterRestart != null) consent.put("after_restart", afterRestart && sendConsent);
         r.put("consent", consent);
+        if (previousCode != null && previousCode.matches("^D-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")) r.put("previous_code", previousCode);
+        if (perf != null) r.put("perf", perf);
         if (cityConsent && city != null && city.matches("^[A-Za-z][A-Za-z .'-]{0,39}$")) r.put("city", city);
         r.put("hash", Codes.reportHash(r));
         return r;

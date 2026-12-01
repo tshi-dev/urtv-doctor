@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- only for the Wi-Fi signal level below Android 10 (N1); the network's name and address are never read -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Doctor 1010: only when the person agreed to «نشيك بعد إعادة التشغيل»: one look at the next start and one ~10 minutes later -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -154,5 +156,20 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- the check after a restart (AfterBoot): does nothing unless the person agreed and it is not used up (2 looks, 3 days) -->
+        <receiver
+            android:name=".AfterBoot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- its second look and its sending, when the TV has a network (JobScheduler; only the system can bind it) -->
+        <service
+            android:name=".AfterJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

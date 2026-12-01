@@ -62,4 +62,43 @@ public final class Lists {
         "connectivitycheck.gstatic.com", "stream.radiojar.com", "live.kwikmotion.com", "serverkw.quran-uni.com",
         "script.googleusercontent.com"
     };
+
+    /** UrTV's other data hosts (N3 reports them apart) */
+    public static final String[] HOSTS_FALLBACK = {
+        "cdn.jsdelivr.net", "tshi-dev.github.io", "api.allorigins.win", "corsproxy.io"
+    };
+
+    /** UrTV's own keep list (optimize/lists/keep.txt): its tools never turn these off */
+    public static final String[] URTV_KEEP = {
+        "com.tcl.airplay2", "com.google.android.apps.mediashell", "com.tcl.miracast", "com.tcl.magiconnectfree",
+        "com.google.android.apps.youtube.music", "com.google.android.katniss", "com.google.android.tv.assistant", "com.tcl.micmanager",
+        "com.google.android.tv.remote.service", "com.tcl.autopair", "com.tcl.smartalexa", "com.tcl.inputmethod.international",
+        "com.google.android.inputmethod.latin", "com.tcl.tv", "com.tcl.tvinput", "com.tcl.suspension", "com.tcl.settings",
+        "com.android.tv.settings", "com.tcl.systemserver", "com.tcl.versionUpdateApp", "com.tcl.providers.config",
+        "com.tcl.xian.StartandroidService", "com.xiaomi.android.tvsetup.partnercustomizer", "com.tcl.android.webview",
+        "com.google.android.webview", "com.android.systemui", "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
+        "com.android.location.fused", "com.sony.dtv.netflixmanager", "com.netflix.partner.ncm", "com.netflix.tokenmanager",
+        "com.mstar.netflixobserver", "com.netflix.ninja", "com.google.android.youtube.tv", "com.amazon.amazonvideo.livingroom",
+        "com.amazon.aiv.us", "com.sony.dtv.voicesearch", "com.sony.dtv.assistantadapter", "com.google.android.speech.pumpkin",
+        "com.xiaomi.voicecontrol", "com.xiaomi.mitv.remotecontroller.service", "com.uei.quicksetsdk.sony", "com.sony.dtv.irblaster",
+        "com.sony.dtv.hbbtvlauncher", "com.sony.dtv.hbbtvplayer", "com.sony.dtv.discovery", "com.sony.dtv.recapp",
+        "com.sony.dtv.tvxlauncher.titlelist", "com.sony.dtv.youview", "com.amazon.device_remote_config_sync_service",
+        "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.google.android.tungsten.setupwraith",
+        "com.tcl.keycustomfunctionservice", "com.android.documentsui", "com.google.android.documentsui", "com.tcl.ui_mediaCenter",
+        "com.xiaomi.mitv.mediaexplorer", "com.mediatek.wwtv.mediaplayer", "com.gdch.wwtv.mediaplayer", "com.homwee.mmp.fileexplorer",
+        "com.homwee.mmp.imageplayer", "com.softwinner.TvdFileManager", "com.cxinventor.file.explorer", "com.alphainventor.filemanager",
+        "com.apps.usbmediaplayer", "com.rtk.mediabrowser", "com.tianci.localmedia", "com.jamdeo.tv.mediacenter", "com.vt.tv.mediacenter",
+        "com.heytap.tv.filebrowser", "com.xgimi.filemanager", "com.tcl.hearaid", "com.google.android.marvin.talkback"
+    };
+
+    /** the apps behind the remote's own buttons and its mic (keep.txt) */
+    public static final String[] REMOTE_BUTTONS = {
+        "com.google.android.katniss", "com.google.android.tv.assistant", "com.tcl.micmanager", "com.tcl.autopair",
+        "com.sony.dtv.netflixmanager", "com.netflix.partner.ncm", "com.netflix.tokenmanager", "com.mstar.netflixobserver",
+        "com.netflix.ninja", "com.google.android.youtube.tv", "com.amazon.amazonvideo.livingroom", "com.amazon.aiv.us",
+        "com.sony.dtv.voicesearch", "com.sony.dtv.assistantadapter", "com.google.android.speech.pumpkin", "com.xiaomi.voicecontrol",
+        "com.xiaomi.mitv.remotecontroller.service", "com.uei.quicksetsdk.sony", "com.sony.dtv.irblaster", "com.sony.dtv.hbbtvlauncher",
+        "com.sony.dtv.hbbtvplayer", "com.sony.dtv.discovery", "com.sony.dtv.recapp", "com.sony.dtv.tvxlauncher.titlelist",
+        "com.sony.dtv.youview", "com.amazon.device_remote_config_sync_service"
+    };
 }

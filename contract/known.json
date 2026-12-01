@@ -34,7 +34,8 @@
   {
    "id": "wizard_owns_home",
    "tips": [
-    "wifi_rejoin"
+    "wifi_rejoin",
+    "wizard_off"
    ],
    "when": "H1/H3: the setup wizard (setupwraith or an OOBE) answers HOME and is enabled",
    "fixed_in": null,
@@ -45,6 +46,16 @@
    "id": "cast_device_wizard",
    "tips": [],
    "when": "wizard_owns_home on a Chromecast or Google TV Streamer (cast_device true)",
+   "fixed_in": null,
+   "match": [],
+   "home": true
+  },
+  {
+   "id": "wizard_still_home",
+   "tips": [
+    "wizard_off"
+   ],
+   "when": "UrTV is the default home, yet the setup wizard (setupwraith) is enabled and still answers HOME: after a restart the TV may go back to it (H3 wizard_home with H1 ours)",
    "fixed_in": null,
    "match": [],
    "home": true
@@ -191,10 +202,10 @@
    "tips": [
     "remote_pair"
    ],
-   "when": "K1 an arrow, OK or Back missing while others arrived",
+   "when": "K1 an arrow, OK or Back lost: the person pressed keys in that step and the asked one never arrived (Doctor 1010; a key nobody pressed is SKIP)",
    "fixed_in": null,
    "match": [
-    "K1:FAIL:missing"
+    "K1:FAIL:lost"
    ],
    "home": false
   },
@@ -434,5 +445,11 @@
   "slow_animations",
   "voice_missing",
   "saver_other"
- ]
+ ],
+ "noise": {
+  "_note": "signatures the server never counts as a cause, nor as an unexplained FAIL: doctor builds before 1010 called a key nobody pressed «missing»",
+  "match": [
+   "K1:FAIL:missing"
+  ]
+ }
 }

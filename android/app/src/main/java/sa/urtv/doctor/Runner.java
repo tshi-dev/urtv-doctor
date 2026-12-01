@@ -33,6 +33,9 @@ final class Runner {
     final boolean quick;
     private Map<String, Object> h1;
     final List<Check> checks = new ArrayList<>();
+    /** the performance snapshot (Doctor 1010): the 10 seconds from the run's start, read once */
+    volatile Map<String, Object> perf;
+    static final long PERF_WINDOW_MS = 10_000;
 
     Runner(Context c, Host host, boolean quick) {
         this.r = new Reader(c);
@@ -56,6 +59,7 @@ final class Runner {
     /** the automatic checks: every one in the plan except the key test's (K1 K2 K3 H7) and U1 */
     List<Check> runAuto() {
         int total = STEPS.length, done = 0;
+        Thread sampler = perfSampler();
         for (String[] step : STEPS) {
             host.progress(step[1], done++, total);
             // right after a wake or a start the network can still be coming up: wait for it (at most 10 s) before reading it
@@ -78,8 +82,25 @@ final class Runner {
             }
         }
         for (String id : Report.NEED_PROVIDER) checks.add(Check.skip(id, "needs_home_provider"));
+        try { sampler.join(PERF_WINDOW_MS + 5000); } catch (InterruptedException ignored) { }
+        Config.log("perf " + (perf == null ? "none" : Json.write(perf)));
         host.progress("", total, total);
         return checks;
+    }
+
+    /** reads /proc and the memory at the start and 10 s later, beside the checks (light: a few small files and one system call) */
+    private Thread perfSampler() {
+        Thread th = new Thread(() -> {
+            try {
+                Object[] s = r.perfStart();
+                Thread.sleep(PERF_WINDOW_MS);
+                perf = r.perfEnd(s);
+            } catch (InterruptedException | RuntimeException e) {
+                perf = null;
+            }
+        }, "doctor-perf");
+        th.start();
+        return th;
     }
 
     Check safe(String id) {
@@ -162,6 +183,11 @@ final class Runner {
     }
 
     Map<String, Object> report(Context c, boolean send, boolean cityConsent) {
+        return report(c, send, cityConsent, null, null);
+    }
+
+    /** afterRestart: the person's «نشيك بعد إعادة التشغيل» (null: not asked); previousCode: this TV's report before UrTV */
+    Map<String, Object> report(Context c, boolean send, boolean cityConsent, Boolean afterRestart, String previousCode) {
         Map<String, Object> app = new TreeMap<>();
         app.put("version", BuildConfig.VERSION_NAME);
         app.put("build", (long) BuildConfig.VERSION_CODE);
@@ -186,6 +212,7 @@ final class Runner {
         for (Object o : apps) if (!"sa.urtv.doctor".equals(Json.obj(o).get("pkg"))) any = true;
         urtv.put("installed", any);
         urtv.put("apps", apps);
-        return Report.build(app, Config.installId(c), time, r.tv(), urtv, checks, homeCause(), send, cityConsent, null);
+        return Report.build(app, Config.installId(c), time, r.tv(), urtv, checks, homeCause(), send, cityConsent, null, afterRestart,
+            any ? previousCode : null, perf);
     }
 }
