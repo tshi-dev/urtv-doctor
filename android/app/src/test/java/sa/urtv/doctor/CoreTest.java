@@ -357,4 +357,34 @@ public class CoreTest {
         assertEquals("no consent to send: none after a restart either", Boolean.FALSE, Json.obj(no.get("consent")).get("after_restart"));
         assertFalse(no.containsKey("previous_code"));
     }
+    /** 1010b: the restart is the doctor's own finding, whatever woke it (boot broadcast, the home's poke, the persisted job) */
+    @Test
+    public void afterRestartDetection() {
+        // Android 7+: boot_count
+        assertTrue(sa.urtv.doctor.core.After.newBoot(12L, 13L, 900_000, 5_000_000, 0, 0));
+        assertFalse(sa.urtv.doctor.core.After.newBoot(12L, 12L, 900_000, 100, 0, 0));
+        // older: elapsedRealtime went back, or the boot's wall time moved more than 10 minutes
+        assertTrue(sa.urtv.doctor.core.After.newBoot(null, null, 900_000, 40_000, 1000, 1000));
+        assertTrue(sa.urtv.doctor.core.After.newBoot(null, null, 60_000, 3_600_000, 1_000_000, 1_000_000 + 3_000_000));
+        assertFalse(sa.urtv.doctor.core.After.newBoot(null, null, 60_000, 3_600_000, 1_000_000, 1_000_000 + 30_000));
+        sa.urtv.doctor.core.After.State s = new sa.urtv.doctor.core.After.State();
+        s.armed = true;
+        s.until = Long.MAX_VALUE;
+        long poll = sa.urtv.doctor.core.After.POLL_MS, second = sa.urtv.doctor.core.After.SECOND_MS;
+        assertEquals("no restart yet: nothing", 0, sa.urtv.doctor.core.After.lookNow(s, false, 50_000, second));
+        assertEquals("no restart yet: poll again", poll, sa.urtv.doctor.core.After.nextRun(s, 50_000, poll, second, false));
+        assertEquals(1, sa.urtv.doctor.core.After.lookNow(s, true, 50_000, second));
+        s.taken = 1;
+        s.look1Elapsed = 50_000;
+        assertEquals("look 2 not before about 10 minutes", 0, sa.urtv.doctor.core.After.lookNow(s, true, 300_000, second));
+        assertEquals(second - 250_000, sa.urtv.doctor.core.After.nextRun(s, 300_000, poll, second, false));
+        assertEquals(2, sa.urtv.doctor.core.After.lookNow(s, true, 50_000 + second, second));
+        s.taken = 2;
+        assertEquals(0, sa.urtv.doctor.core.After.lookNow(s, true, 50_000 + second, second));
+        assertEquals("both taken, one unsent: try again", poll, sa.urtv.doctor.core.After.nextRun(s, 0, poll, second, true));
+        assertEquals("all sent: no more runs", -1, sa.urtv.doctor.core.After.nextRun(s, 0, poll, second, false));
+        Map<String, Object> f = sa.urtv.doctor.core.After.build("1.0.0", 1010, "0123456789ABCDEFGHJKMNPQRS", "D-7K3Q-X9AB", 1, 34, 95, 95L,
+            h1("sa.urtv.home", "sa.urtv.home", "ours"), m(), null, "job");
+        assertEquals("job", f.get("via"));
+    }
 }

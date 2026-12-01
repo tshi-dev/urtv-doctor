@@ -11,7 +11,7 @@ var COLUMNS_ = ['received', 'seen', 'count', 'code', 'install', 'hash', 'schema'
   'previous_code', 'after_restart', 'after1', 'after2', 'data_host', 'fallbacks_ok', 'perf', 'off_urtv_keep', 'off_remote_button'];
 
 var AFTER_COLUMNS_ = ['received', 'install', 'code', 'n', 'doctor_build', 'maker', 'model', 'sdk', 'uptime_s', 'boot_s', 'home_default',
-  'home_kind', 'took_over', 'ours_enabled', 'wizard', 'wizard_enabled', 'wizard_home', 'launcherx_enabled', 'after_json'];
+  'home_kind', 'took_over', 'ours_enabled', 'wizard', 'wizard_enabled', 'wizard_home', 'launcherx_enabled', 'after_json', 'via'];
 
 var DAILY_COLUMNS_ = ['day', 'reports', 'urtv_yes', 'urtv_no', 'after_looks', 'stayed_home', 'brands', 'causes'];
 
@@ -156,7 +156,7 @@ function writeAfter_(a, found) {
       sdk: a.tv.sdk, uptime_s: a.uptime_s, boot_s: a.boot_s === null ? '' : a.boot_s, home_default: h['default'] || '', home_kind: h.kind,
       took_over: a.took_over, ours_enabled: h.ours_enabled === null ? '' : h.ours_enabled, wizard: h.wizard || '',
       wizard_enabled: h.wizard_enabled === null ? '' : h.wizard_enabled, wizard_home: h.wizard_home === null ? '' : h.wizard_home,
-      launcherx_enabled: h.launcherx_enabled === null ? '' : h.launcherx_enabled, after_json: JSON.stringify(a) };
+      launcherx_enabled: h.launcherx_enabled === null ? '' : h.launcherx_enabled, after_json: JSON.stringify(a), via: a.via || '' };
     sh.appendRow(AFTER_COLUMNS_.map(function (c) { return v[c]; }));
   } finally {
     lock.releaseLock();

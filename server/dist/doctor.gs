@@ -376,6 +376,13 @@ var CONTRACT = {
     "maximum": 1000000000,
     "minimum": 0,
     "type": "integer"
+   },
+   "via": {
+    "enum": [
+     "boot",
+     "poke",
+     "job"
+    ]
    }
   },
   "required": [
@@ -391,7 +398,7 @@ var CONTRACT = {
    "took_over",
    "consent"
   ],
-  "title": "urtv-doctor-after/1: one check after a restart (Doctor 1010), sent only when the person agreed («نشيك بعد إعادة التشغيل»). Linked to its report by install and code. At most two per install (n 1 at boot, n 2 about 10 minutes later), within 3 days, never again.",
+  "title": "urtv-doctor-after/1: one check after a restart (Doctor 1010), sent only when the person agreed («نشيك بعد إعادة التشغيل»). Linked to its report by install and code. At most two per install (n 1 at boot, n 2 about 10 minutes later), within 3 days, never again. via (1010b): what woke the doctor: the boot broadcast, UrTV home's poke, or the persisted job.",
   "type": "object"
  },
  "classes": [
@@ -4568,7 +4575,7 @@ var COLUMNS_ = ['received', 'seen', 'count', 'code', 'install', 'hash', 'schema'
   'previous_code', 'after_restart', 'after1', 'after2', 'data_host', 'fallbacks_ok', 'perf', 'off_urtv_keep', 'off_remote_button'];
 
 var AFTER_COLUMNS_ = ['received', 'install', 'code', 'n', 'doctor_build', 'maker', 'model', 'sdk', 'uptime_s', 'boot_s', 'home_default',
-  'home_kind', 'took_over', 'ours_enabled', 'wizard', 'wizard_enabled', 'wizard_home', 'launcherx_enabled', 'after_json'];
+  'home_kind', 'took_over', 'ours_enabled', 'wizard', 'wizard_enabled', 'wizard_home', 'launcherx_enabled', 'after_json', 'via'];
 
 var DAILY_COLUMNS_ = ['day', 'reports', 'urtv_yes', 'urtv_no', 'after_looks', 'stayed_home', 'brands', 'causes'];
 
@@ -4713,7 +4720,7 @@ function writeAfter_(a, found) {
       sdk: a.tv.sdk, uptime_s: a.uptime_s, boot_s: a.boot_s === null ? '' : a.boot_s, home_default: h['default'] || '', home_kind: h.kind,
       took_over: a.took_over, ours_enabled: h.ours_enabled === null ? '' : h.ours_enabled, wizard: h.wizard || '',
       wizard_enabled: h.wizard_enabled === null ? '' : h.wizard_enabled, wizard_home: h.wizard_home === null ? '' : h.wizard_home,
-      launcherx_enabled: h.launcherx_enabled === null ? '' : h.launcherx_enabled, after_json: JSON.stringify(a) };
+      launcherx_enabled: h.launcherx_enabled === null ? '' : h.launcherx_enabled, after_json: JSON.stringify(a), via: a.via || '' };
     sh.appendRow(AFTER_COLUMNS_.map(function (c) { return v[c]; }));
   } finally {
     lock.releaseLock();

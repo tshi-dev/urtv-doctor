@@ -207,7 +207,15 @@ public class ProbeSafetyTest {
         // RECEIVE_BOOT_COMPLETED (normal): the check after a restart, only with the person's consent (Doctor 1010)
         assertEquals(new HashSet<>(Arrays.asList("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.ACCESS_WIFI_STATE", "android.permission.RECEIVE_BOOT_COMPLETED")), got);
-        assertFalse(man.contains("<provider"));
+        // 1010b: exactly one provider, UrTV home's poke, which holds and returns no data (AfterPoke: call only wakes the check)
+        assertEquals(1, man.split("<provider").length - 1);
+        assertTrue(man.contains("android:authorities=\"sa.urtv.doctor.after\""));
+        String poke = TestFiles.read("android/app/src/main/java/sa/urtv/doctor/AfterPoke.java");
+        assertTrue(poke.contains("public Cursor query(Uri u, String[] p, String s, String[] a, String o) { return null; }"));
+        assertTrue(poke.contains("public Uri insert(Uri u, ContentValues v) { return null; }"));
+        assertTrue(poke.contains("public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }"));
+        assertTrue(poke.contains("public int delete(Uri u, String s, String[] a) { return 0; }"));
+        assertFalse("call returns nothing", poke.contains("new Bundle") || poke.contains("Cursor("));
         // exactly one receiver (the start of the TV) and one job service that only the system can bind
         assertEquals(1, man.split("<receiver").length - 1);
         assertEquals(1, man.split("<service").length - 1);

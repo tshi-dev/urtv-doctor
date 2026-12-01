@@ -59,8 +59,16 @@ FAIL is left that no rule explains (or the HOME cause is unknown) and the analys
 ```
 
 `contract/doctor-after-1.schema.json`. Sent only after a report with `consent.after_restart` true was accepted and UrTV is installed:
-look 1 at the TV's next start (`BOOT_COMPLETED`; `boot_s` is the time from power on to that moment), look 2 about 10 minutes later
-(a JobScheduler job, which also sends both once there is a network). Two looks or three days, whichever comes first, then the TV
+look 1 at the TV's next start, look 2 about 10 minutes later. `boot_s` is look 1's time from power on (`elapsedRealtime`).
+Three ways in (1010b), each logged first as `after entry …` under `UrTVDoctor`, all deciding through one place (`AfterCheck`), which
+finds the restart itself (`boot_count` on Android 7+, else the boot's own times), so a stray wake can never invent one:
+- `via: boot`: the `BOOT_COMPLETED` broadcast. Some makers' boot managers hold it back from apps (TCL's `TclAppBootManagerImpl` on a
+  G08, Android 14);
+- `via: job`: a persisted JobScheduler job (`setPersisted`), scheduled when the report is sent; it polls every 5 minutes for a restart
+  and survives one without our receiver, so look 1 comes at most about 5 minutes after the start;
+- `via: poke`: UrTV's home, which starts at every boot, calls `content://sa.urtv.doctor.after` method `after_boot` (or sends the
+  explicit broadcast `sa.urtv.doctor.AFTER_BOOT` to `sa.urtv.doctor/.AfterBoot`). Not signature-protected: the doctor and UrTV have
+  different signers; a poke only makes a due look come sooner. Two looks or three days, whichever comes first, then the TV
 never does it again for that install. `home.default` and `took_over` say which app answers Home now (`none`: ours; `wizard`,
 `launcherx`, `stock`, `operator`, `other`, `no_default`); packages outside our lists are only `unlisted`/`other`.
 

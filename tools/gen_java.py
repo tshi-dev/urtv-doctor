@@ -66,7 +66,8 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
             </intent-filter>
         </activity>
 
-        <!-- the check after a restart (AfterBoot): does nothing unless the person agreed and it is not used up (2 looks, 3 days) -->
+        <!-- the check after a restart (AfterBoot): the boot broadcast, and UrTV home's explicit poke (sa.urtv.doctor.AFTER_BOOT);
+             does nothing unless the person agreed and it is not used up (2 looks, 3 days) -->
         <receiver
             android:name=".AfterBoot"
             android:exported="true">
@@ -75,11 +76,17 @@ MANIFEST = """<?xml version="1.0" encoding="utf-8"?>
             </intent-filter>
         </receiver>
 
-        <!-- its second look and its sending, when the TV has a network (JobScheduler; only the system can bind it) -->
+        <!-- 1010b: its persisted job (survives a restart; only the system can bind it): looks, sends, schedules itself again -->
         <service
             android:name=".AfterJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- 1010b: UrTV home's poke after a boot (call «after_boot»): only wakes the check; it holds and returns no data -->
+        <provider
+            android:name=".AfterPoke"
+            android:authorities="sa.urtv.doctor.after"
+            android:exported="true" />
     </application>
 </manifest>
 """

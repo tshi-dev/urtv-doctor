@@ -105,6 +105,8 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         quick = i.getBooleanExtra("quick", false);
         keysInAuto = i.getBooleanExtra("keys", false);
         sendExtra = i.hasExtra("send") ? i.getBooleanExtra("send", false) : null;
+        // a debug build's test of the check after a restart (the emulator CI): armed without a report, looks only logged
+        if (BuildConfig.DEBUG && i.getStringExtra("after_test") != null) Config.armAfterTest(this, i.getStringExtra("after_test"), i.getBooleanExtra("after_job_only", false));
         if (auto) wakeScreen();
     }
 

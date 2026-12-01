@@ -20,11 +20,49 @@ public final class After {
     public static final long SECOND_MS = 10L * 60 * 1000;
     static final String LAUNCHERX = "com.google.android.apps.tv.launcherx";
 
+    /**
+     * 1010b: how often the persisted job looks whether the TV restarted (it survives a restart without our boot receiver, which
+     * TCL's boot manager holds back), so look 1 comes at most this long after the start when the job is the one that runs
+     */
+    public static final long POLL_MS = 5L * 60 * 1000;
+
     /** the state kept on the TV between restarts */
     public static final class State {
         public boolean armed, used;
         public long until;
         public int taken, sent;
+        /** at arming: Settings.Global boot_count (null below Android 7), elapsedRealtime, and the wall time of that boot */
+        public Long armCount;
+        public long armElapsed, armBootWall;
+        /** elapsedRealtime of look 1 (in that boot) */
+        public long look1Elapsed;
+    }
+
+    /**
+     * Whether the TV restarted since arming. Android 7 and newer count boots (boot_count): exact. Older: the time since boot went
+     * back below the arming's, or the boot's wall time moved by more than 10 minutes (a clock correction alone moves it less often
+     * than a restart does; a look taken a little early is better than none)
+     */
+    public static boolean newBoot(Long armCount, Long nowCount, long armElapsed, long nowElapsed, long armBootWall, long nowBootWall) {
+        if (armCount != null && nowCount != null) return nowCount > armCount;
+        if (nowElapsed < armElapsed) return true;
+        return Math.abs(nowBootWall - armBootWall) > 10L * 60 * 1000;
+    }
+
+    /** the look to take now (1 or 2), or 0 */
+    public static int lookNow(State s, boolean newBoot, long nowElapsed, long secondMs) {
+        if (!s.armed || s.used) return 0;
+        if (s.taken == 0) return newBoot ? 1 : 0;
+        if (s.taken == 1 && nowElapsed >= s.look1Elapsed + secondMs - 30_000) return 2;
+        return 0;
+    }
+
+    /** when the job should run again (ms from now), or -1: nothing left to wait for */
+    public static long nextRun(State s, long nowElapsed, long pollMs, long secondMs, boolean unsent) {
+        if (!s.armed || s.used) return -1;
+        if (s.taken == 0) return pollMs;
+        if (s.taken == 1) return Math.max(0, s.look1Elapsed + secondMs - nowElapsed);
+        return unsent ? pollMs : -1;
     }
 
     /** whether a start of the TV should take a look: armed, not used up, in time */
@@ -74,6 +112,13 @@ public final class After {
 
     public static Map<String, Object> build(String version, long build, String install, String code, int n, long sdk, long uptimeS,
                                             Long bootS, Map<String, Object> h1, Map<String, Object> h3, Boolean launcherxEnabled) {
+        return build(version, build, install, code, n, sdk, uptimeS, bootS, h1, h3, launcherxEnabled, null);
+    }
+
+    /** via: what woke the doctor for this look (boot: the boot broadcast; poke: UrTV's home; job: the persisted job) */
+    public static Map<String, Object> build(String version, long build, String install, String code, int n, long sdk, long uptimeS,
+                                            Long bootS, Map<String, Object> h1, Map<String, Object> h3, Boolean launcherxEnabled,
+                                            String via) {
         Map<String, Object> r = new TreeMap<>();
         r.put("schema", SCHEMA);
         Map<String, Object> app = new TreeMap<>();
@@ -93,6 +138,7 @@ public final class After {
         Map<String, Object> consent = new TreeMap<>();
         consent.put("after_restart", true);
         r.put("consent", consent);
+        if (via != null) r.put("via", via);
         return r;
     }
 }

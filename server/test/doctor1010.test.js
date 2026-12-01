@@ -42,12 +42,14 @@ test('op=after: kept only for a report that said yes, by install and code; two l
   assert.strictEqual(g.post({ op: 'after', after: Object.assign(look(a.code, 1, 'none'), { serial: 'X' }) }).error, 'after_schema');
   assert.strictEqual(g.post({ op: 'after', after: look(a.code, 1, 'none') }).ok, true);
   assert.strictEqual(g.post({ op: 'after', after: look(a.code, 1, 'none') }).stored, false, 'the same look is kept once');
-  assert.strictEqual(g.post({ op: 'after', after: look(a.code, 2, 'wizard') }).ok, true);
+  assert.strictEqual(g.post({ op: 'after', after: look(a.code, 2, 'wizard', { via: 'job' }) }).ok, true);
+  assert.strictEqual(g.post({ op: 'after', after: look(a.code, 2, 'wizard', { via: 'shell' }) }).error, 'after_schema');
   const after = g.__sheets.doctor_after.rows;
   assert.strictEqual(after.length, 3);
   assert.strictEqual(after[0].join(','), g.AFTER_COLUMNS_.join(','));
   assert.strictEqual(after[2][g.AFTER_COLUMNS_.indexOf('took_over')], 'wizard');
   assert.strictEqual(after[2][g.AFTER_COLUMNS_.indexOf('maker')], 'TCL');
+  assert.strictEqual(after[2][g.AFTER_COLUMNS_.indexOf('via')], 'job', '1010b: what woke the doctor');
   const row = g.__sheets.doctor.rows[1];
   assert.strictEqual(col(g, row, 'after_restart'), 'yes');
   assert.strictEqual(col(g, row, 'after1'), 'none boot 41s');

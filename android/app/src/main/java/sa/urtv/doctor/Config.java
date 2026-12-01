@@ -95,21 +95,60 @@ final class Config {
         s.until = sp.getLong("fu_until", 0);
         s.taken = sp.getInt("fu_taken", 0);
         s.sent = sp.getInt("fu_sent", 0);
+        s.armCount = sp.contains("fu_arm_count") ? sp.getLong("fu_arm_count", 0) : null;
+        s.armElapsed = sp.getLong("fu_arm_elapsed", 0);
+        s.armBootWall = sp.getLong("fu_arm_boot_wall", 0);
+        s.look1Elapsed = sp.getLong("fu_look1_elapsed", 0);
         return s;
     }
+
+    /** Settings.Global boot_count (read only), or null below Android 7 or where unreadable */
+    static Long bootCount(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 24) return null;
+        try {
+            return (long) android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.BOOT_COUNT);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** the wall time this boot began */
+    static long bootWall() { return System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime(); }
 
     /** armed once per install, after a report with UrTV was sent with the person's yes; never again once used */
     static void armAfter(Context c, String code) {
         sa.urtv.doctor.core.After.State s = afterState(c);
         if (s.armed || s.used || code == null) return;
-        sp(c).edit().putBoolean("fu_armed", true).putLong("fu_until", System.currentTimeMillis() + sa.urtv.doctor.core.After.DAYS_MS)
-            .putString("fu_code", code).putInt("fu_taken", 0).putInt("fu_sent", 0).commit();
-        log("after armed " + code);
+        SharedPreferences.Editor e = sp(c).edit().putBoolean("fu_armed", true)
+            .putLong("fu_until", System.currentTimeMillis() + sa.urtv.doctor.core.After.DAYS_MS)
+            .putString("fu_code", code).putInt("fu_taken", 0).putInt("fu_sent", 0)
+            .putLong("fu_arm_elapsed", android.os.SystemClock.elapsedRealtime()).putLong("fu_arm_boot_wall", bootWall());
+        Long count = bootCount(c);
+        if (count != null) e.putLong("fu_arm_count", count);
+        else e.remove("fu_arm_count");
+        e.commit();
+        log("after armed " + code + " boot_count " + count);
+        // 1010b: a persisted job from now on, so a restart finds it even when the boot broadcast never reaches us (TCL)
+        AfterJob.schedule(c, pollMs(c));
+    }
+
+    /** the job's poll and the second look's delay; a debug test run (adb, the emulator CI) makes both short */
+    static long pollMs(Context c) { return sp(c).getLong("fu_test_poll", sa.urtv.doctor.core.After.POLL_MS); }
+
+    static long secondMs(Context c) { return sp(c).getLong("fu_test_second", sa.urtv.doctor.core.After.SECOND_MS); }
+
+    /** a debug build's test arming: no report is sent and the looks are only logged («after dry»), never posted */
+    static void armAfterTest(Context c, String code, boolean jobOnly) {
+        sp(c).edit().remove("fu_armed").remove("fu_used").putBoolean("fu_dry", true).putBoolean("fu_job_only", jobOnly)
+            .putLong("fu_test_poll", 20_000).putLong("fu_test_second", 60_000).commit();
+        armAfter(c, code);
     }
 
     /** a look taken (n 1 or 2): kept until it is sent */
     static void afterLook(Context c, int n, String json) {
-        sp(c).edit().putString("fu_look" + n, json).putInt("fu_taken", n).commit();
+        SharedPreferences.Editor e = sp(c).edit().putString("fu_look" + n, json).putInt("fu_taken", n);
+        if (n == 1) e.putLong("fu_look1_elapsed", android.os.SystemClock.elapsedRealtime());
+        e.commit();
     }
 
     static void afterSent(Context c, int n) {

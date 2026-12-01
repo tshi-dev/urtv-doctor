@@ -171,6 +171,13 @@ var CONTRACT = {
     "maximum": 1000000000,
     "minimum": 0,
     "type": "integer"
+   },
+   "via": {
+    "enum": [
+     "boot",
+     "poke",
+     "job"
+    ]
    }
   },
   "required": [
@@ -186,7 +193,7 @@ var CONTRACT = {
    "took_over",
    "consent"
   ],
-  "title": "urtv-doctor-after/1: one check after a restart (Doctor 1010), sent only when the person agreed («نشيك بعد إعادة التشغيل»). Linked to its report by install and code. At most two per install (n 1 at boot, n 2 about 10 minutes later), within 3 days, never again.",
+  "title": "urtv-doctor-after/1: one check after a restart (Doctor 1010), sent only when the person agreed («نشيك بعد إعادة التشغيل»). Linked to its report by install and code. At most two per install (n 1 at boot, n 2 about 10 minutes later), within 3 days, never again. via (1010b): what woke the doctor: the boot broadcast, UrTV home's poke, or the persisted job.",
   "type": "object"
  },
  "classes": [

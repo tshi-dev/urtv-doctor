@@ -107,4 +107,30 @@ console.log("K1 " + k1.verdict + " " + JSON.stringify(keys) + " K2 " + k2.verdic
 for (const c of r.checks) console.log("  " + c.id + " " + c.verdict + " " + c.why);
 if (bad.length) { console.error("key test: " + bad.join(", ")); process.exit(1); }
 ' "$OUT/report-$SDK.json" || exit 1
+# 1010b: the check after a restart through its persisted job alone (the boot broadcast ignored, as TCL's boot manager holds it
+# back): a debug test arming (no report sent, looks only logged), the job listed, a reboot, the job listed again, both looks
+if [ "$SDK" -ge 24 ]; then
+  adb logcat -c
+  adb shell am start -n sa.urtv.doctor/.MainActivity --es after_test D-TEST-0000 --ez after_job_only true
+  wait_for "after armed" 30 || { log "after: not armed"; exit 1; }
+  sleep 2
+  adb shell content call --uri content://sa.urtv.doctor.after --method after_boot >/dev/null 2>&1 || true
+  adb shell am broadcast -n sa.urtv.doctor/.AfterBoot -a sa.urtv.doctor.AFTER_BOOT >/dev/null 2>&1 || true
+  wait_for "after entry poke after_boot" 20 || { log "after: the provider poke never came in"; exit 1; }
+  wait_for "after entry receiver sa.urtv.doctor.AFTER_BOOT" 20 || { log "after: the broadcast poke never came in"; exit 1; }
+  L | grep -q "after look 1" && { log "after: a look before any restart"; exit 1; }
+  adb shell dumpsys jobscheduler 2>/dev/null | grep -q "sa.urtv.doctor/.AfterJob" || { log "after: no job before the reboot"; exit 1; }
+  log "after: job listed, rebooting"
+  adb reboot
+  sleep 10
+  adb wait-for-device
+  for i in $(seq 1 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+  adb shell dumpsys jobscheduler 2>/dev/null | grep -q "sa.urtv.doctor/.AfterJob" || { log "after: the job was not kept across the reboot"; exit 1; }
+  log "after: job kept across the reboot"
+  wait_for "after look 1 via job" 240 || { log "after: no look 1 from the job"; exit 1; }
+  wait_for "after look 2 via job" 240 || { log "after: no look 2 from the job"; exit 1; }
+  wait_for "after done" 120 || { log "after: not done"; exit 1; }
+  L | grep -E "after (entry|look|dry|done|next|boot)" | cut -c1-220
+  L > "$OUT/after-$SDK.txt"
+fi
 log "passed on sdk $SDK"
