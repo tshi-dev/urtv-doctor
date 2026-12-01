@@ -14,5 +14,5 @@ CP="$J/junit-4.13.2.jar:$J/hamcrest-core-1.3.jar"
 SRC="$ROOT/android/app/src"
 javac -nowarn -encoding UTF-8 -d "$OUT" -cp "$CP" $(find "$SRC/main/java/sa/urtv/doctor/core" "$SRC/main/java/sa/urtv/doctor/probe" -name '*.java') \
   "$SRC/test/java/sa/urtv/doctor/TestFiles.java" "$SRC/test/java/sa/urtv/doctor/CoreTest.java" \
-  "$SRC/test/java/sa/urtv/doctor/ProbeSafetyTest.java" "$SRC/test/java/sa/urtv/doctor/QrTest.java" "$SRC/test/java/sa/urtv/doctor/FixesTest.java"
-java -Ddoctor.root="$ROOT" -cp "$OUT:$CP" org.junit.runner.JUnitCore sa.urtv.doctor.CoreTest sa.urtv.doctor.ProbeSafetyTest sa.urtv.doctor.QrTest sa.urtv.doctor.FixesTest
+  "$SRC/test/java/sa/urtv/doctor/ProbeSafetyTest.java" "$SRC/test/java/sa/urtv/doctor/QrTest.java" "$SRC/test/java/sa/urtv/doctor/FixesTest.java" "$SRC/test/java/sa/urtv/doctor/ThemeTest.java"
+java -Ddoctor.root="$ROOT" -cp "$OUT:$CP" org.junit.runner.JUnitCore sa.urtv.doctor.CoreTest sa.urtv.doctor.ProbeSafetyTest sa.urtv.doctor.QrTest sa.urtv.doctor.FixesTest sa.urtv.doctor.ThemeTest

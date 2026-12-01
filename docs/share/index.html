@@ -1,19 +1,25 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>إرسال تقرير الفحص</title>
 <style>
-  :root { --fg:#f4f2ee; --dim:rgba(244,242,238,.7); --ok:#5fd38a; --bad:#ff6b5e; --bg:#100d0b; }
-  body { margin:0; padding:24px 16px; background:radial-gradient(ellipse at 85% 0%,#3b2a1c,var(--bg) 62%); background-color:var(--bg);
-         color:var(--fg); font:18px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh; box-sizing:border-box; }
+  /* UrTV's theme family (UrTV docs/design/THEME.md §6): light always; this page has no switch */
+  :root, :root[data-theme="light"] {
+    --bg:#ecedef; --card:rgba(255,255,255,.9); --line:rgba(20,22,26,.12); --text:#14161a; --dim:#3a3e46;
+    --warn:#8e2a10; --ok:#1d6b38; --focus:#14161a; --on-focus:#ffffff; --radius:16px; --ring:3px;
+  }
+  body { margin:0; padding:24px 16px; background:var(--bg); color:var(--text);
+         font:18px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh; box-sizing:border-box; }
   main { max-width:560px; margin:0 auto; }
   h1 { font-size:28px; margin:0 0 8px; }
   p { color:var(--dim); margin:8px 0; }
   .code { direction:ltr; font:700 34px/1.2 ui-monospace,monospace; letter-spacing:.06em; margin:16px 0; }
-  button { width:100%; font:600 20px system-ui,sans-serif; padding:16px; border:0; border-radius:16px; background:#fff; color:#111; margin-top:16px; }
-  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  button { width:100%; font:600 20px system-ui,sans-serif; padding:16px; border:0; border-radius:var(--radius);
+           background:var(--focus); color:var(--on-focus); margin-top:16px; }
+  button:focus-visible { outline:var(--ring) solid var(--focus); outline-offset:3px; }
+  .ok { color:var(--ok); } .bad { color:var(--warn); }
 </style>
 </head>
 <body>

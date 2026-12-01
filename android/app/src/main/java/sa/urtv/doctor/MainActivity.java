@@ -485,8 +485,10 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             LinearLayout row = ui.row(KeyTest.NAMES_AR[i], words, color, null);
             row.setPadding(ui.px(24), ui.px(8), ui.px(24), ui.px(8));
             if (current) {
-                row.setBackground(Ui.round(Ui.FOCUS, ui.px(Ui.RADIUS)));
+                row.setBackground(Ui.round(Ui.FOCUS, ui.rButton()));
                 ((TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0)).setTextColor(Ui.ON_FOCUS);
+                TextView stw = row.findViewWithTag("status");
+                if (stw != null) stw.setTextColor(Ui.T.onFocus(color));
             }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Ui.WRAP, 1);
             p.setMarginEnd(ui.px(14));
@@ -867,7 +869,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
     private LinearLayout fixCard(List<String> fixes) {
         LinearLayout card = ui.column();
         card.setPadding(ui.px(32), ui.px(ui.compact ? 14 : 22), ui.px(32), ui.px(ui.compact ? 14 : 22));
-        card.setBackground(Ui.round(Ui.ROW, ui.px(Ui.RADIUS)));
+        card.setBackground(ui.rest(Ui.BOX, ui.rBox()));
         card.addView(ui.text("الحل لتلفزيونك", 32, Ui.FG, true));
         // numbered only when there are two or more, so where one fix ends and the next begins is plain
         for (int i = 0; i < fixes.size(); i++) {
@@ -974,7 +976,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
                 probeLine = ui.text("", 40, Ui.GOLD, true);
                 FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
                 p.bottomMargin = ui.px(60);
-                probeLine.setBackground(Ui.round(0xEE1A1410, ui.px(20)));
+                probeLine.setBackground(ui.rest(Ui.BOX, ui.rBox()));
                 probeLine.setPadding(ui.px(40), ui.px(20), ui.px(40), ui.px(20));
                 root.addView(probeLine, p);
             }
