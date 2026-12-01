@@ -121,14 +121,19 @@ if [ "$SDK" -ge 24 ]; then
   L | grep -q "after look 1" && { log "after: a look before any restart"; exit 1; }
   adb shell dumpsys jobscheduler 2>/dev/null | grep -q "sa.urtv.doctor/.AfterJob" || { log "after: no job before the reboot"; exit 1; }
   log "after: job listed, rebooting"
+  # a TV in use is awake: keep the emulator out of Doze after the reboot (a sleeping image defers jobs past this test's wait)
+  adb shell svc power stayon true || true
   adb reboot
   sleep 10
   adb wait-for-device
   for i in $(seq 1 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
   adb shell dumpsys jobscheduler 2>/dev/null | grep -q "sa.urtv.doctor/.AfterJob" || { log "after: the job was not kept across the reboot"; exit 1; }
   log "after: job kept across the reboot"
-  wait_for "after look 1 via job" 240 || { log "after: no look 1 from the job"; exit 1; }
-  wait_for "after look 2 via job" 240 || { log "after: no look 2 from the job"; exit 1; }
+  adb shell input keyevent KEYCODE_WAKEUP || true
+  adb shell dumpsys deviceidle disable >/dev/null 2>&1 || true
+  jobs() { adb shell dumpsys jobscheduler 2>/dev/null | grep -A25 "sa.urtv.doctor/.AfterJob" | head -40; }
+  wait_for "after look 1 via job" 240 || { log "after: no look 1 from the job"; jobs; exit 1; }
+  wait_for "after look 2 via job" 240 || { log "after: no look 2 from the job"; jobs; exit 1; }
   wait_for "after done" 120 || { log "after: not done"; exit 1; }
   L | grep -E "after (entry|look|dry|done|next|boot)" | cut -c1-220
   L > "$OUT/after-$SDK.txt"
