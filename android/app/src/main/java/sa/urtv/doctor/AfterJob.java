@@ -37,20 +37,28 @@ public final class AfterJob extends JobService {
         } catch (RuntimeException ignored) { }
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean stopped = new java.util.concurrent.atomic.AtomicBoolean();
+
     @Override
     public boolean onStartJob(final JobParameters p) {
         Config.log("after entry job");
+        stopped.set(false);
         new Thread(() -> {
             try {
-                AfterCheck.work(getApplicationContext(), "job");
+                AfterCheck.work(getApplicationContext(), "job", stopped);
             } catch (RuntimeException e) {
                 Config.log("after error " + e.getClass().getSimpleName());
             }
-            jobFinished(p, false);   // the next run is scheduled by work() itself
+            if (!stopped.get()) jobFinished(p, false);   // the next run is scheduled by work() itself
         }, "doctor-after").start();
         return true;
     }
 
+    /** the system ends the run (its time limit, or a constraint): ask for another run, which goes on from the kept state */
     @Override
-    public boolean onStopJob(JobParameters p) { return false; }
+    public boolean onStopJob(JobParameters p) {
+        stopped.set(true);
+        Config.log("after job stopped by the system");
+        return true;
+    }
 }

@@ -59,7 +59,7 @@ FAIL is left that no rule explains (or the HOME cause is unknown) and the analys
 ```
 
 `contract/doctor-after-1.schema.json`. Sent only after a report with `consent.after_restart` true was accepted and UrTV is installed:
-look 1 at the TV's next start, look 2 about 10 minutes later. `boot_s` is look 1's time from power on (`elapsedRealtime`).
+look 1 at the TV's next start, look 2 about 9 minutes later, waited for inside the same job run (an app in a low standby bucket may get no second run). `boot_s` is look 1's time from power on (`elapsedRealtime`).
 Three ways in (1010b), each logged first as `after entry …` under `UrTVDoctor`, all deciding through one place (`AfterCheck`), which
 finds the restart itself (`boot_count` on Android 7+, else the boot's own times), so a stray wake can never invent one:
 - `via: boot`: the `BOOT_COMPLETED` broadcast. Some makers' boot managers hold it back from apps (TCL's `TclAppBootManagerImpl` on a

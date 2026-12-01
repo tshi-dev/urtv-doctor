@@ -16,8 +16,11 @@ public final class After {
     public static final String SCHEMA = "urtv-doctor-after/1";
     public static final int MAX_LOOKS = 2;
     public static final long DAYS_MS = 3L * 24 * 3600 * 1000;
-    /** the second look, after the start */
-    public static final long SECOND_MS = 10L * 60 * 1000;
+    /**
+     * the second look, after look 1: about 9 minutes, so the one job run that took look 1 can wait for it inside the system's
+     * 10-minute limit for a job (1010b: an app in a low standby bucket may get no second job run at all)
+     */
+    public static final long SECOND_MS = 9L * 60 * 1000;
     static final String LAUNCHERX = "com.google.android.apps.tv.launcherx";
 
     /**

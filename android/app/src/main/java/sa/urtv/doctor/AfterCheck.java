@@ -90,11 +90,30 @@ final class AfterCheck {
         return left;
     }
 
-    /** what the job does each time: look, send, and schedule itself again while anything is left */
-    static void work(Context c, String via) {
+    /**
+     * what the job does each time: look, send; when look 1 was just taken, wait in this same run for look 2 (a second job run may
+     * never come for an app in a low standby bucket: the emulator's «WITHIN_QUOTA» stall), then schedule itself again while
+     * anything is left. stopped: the system ended the job; the next run picks up where this one was.
+     */
+    static void work(Context c, String via, java.util.concurrent.atomic.AtomicBoolean stopped) {
         look(c, via);
         boolean unsent = send(c);
         After.State s = Config.afterState(c);
+        if (s.armed && !s.used && s.taken == 1) {
+            long wait = s.look1Elapsed + Config.secondMs(c) - SystemClock.elapsedRealtime();
+            Config.log("after waits " + Math.max(0, wait) / 1000 + " s in this run for look 2");
+            long end = SystemClock.elapsedRealtime() + Math.max(0, wait);
+            while (!stopped.get() && SystemClock.elapsedRealtime() < end) {
+                try { Thread.sleep(Math.min(5000, Math.max(1, end - SystemClock.elapsedRealtime()))); } catch (InterruptedException e) { break; }
+            }
+            if (stopped.get()) {
+                Config.log("after: the job was stopped before look 2");
+                return;
+            }
+            look(c, via);
+            unsent = send(c);
+            s = Config.afterState(c);
+        }
         long next = After.nextRun(s, SystemClock.elapsedRealtime(), Config.pollMs(c), Config.secondMs(c), unsent);
         if (next >= 0) AfterJob.schedule(c, next);
         Config.log("after next " + (next < 0 ? "none" : next / 1000 + " s"));
