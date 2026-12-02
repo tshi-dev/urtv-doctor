@@ -68,7 +68,18 @@ finds the restart itself (`boot_count` on Android 7+, else the boot's own times)
   and survives one without our receiver, so look 1 comes at most about 5 minutes after the start;
 - `via: poke`: UrTV's home, which starts at every boot, calls `content://sa.urtv.doctor.after` method `after_boot` (or sends the
   explicit broadcast `sa.urtv.doctor.AFTER_BOOT` to `sa.urtv.doctor/.AfterBoot`). Not signature-protected: the doctor and UrTV have
-  different signers; a poke only makes a due look come sooner. Two looks or three days, whichever comes first, then the TV
+  different signers; a poke only makes a due look come sooner.
+
+On TCL (1010c, the tester's G08 on Android 14) TclAppBoot also refuses the provider and the receiver
+(`callee_does't_have_OP_AUTO_START_permission`) unless the doctor has TCL's auto-start ops, so the persisted job is the way in there.
+UrTV's setup can grant them over ADB as `optimize/autostart.sh` does for our own apps: `AUTO_START` (G08) or `APP_AUTO_START` (G10),
+`ASSOC_START`, then `appops write-settings`. No TCL settings screen is known to open by an intent, so the doctor shows no line about it.
+
+Arming (1010c): every report sent with `consent.after_restart` true arms by the effective toggle at send time, whatever an earlier
+build left (`After.armDecision`): a fresh arming with the new code when nothing was armed, or armed with no look taken (what 1009
+left), or turned off and on, or over with nothing sent; the job is scheduled again when a look waits for its pair; never again once a
+look of an earlier arming reached the server and that arming is over. Turning the toggle off only disarms. Every outcome is logged
+(`after arm arm|keep|done …`, `after not armed: …`). Two looks or three days, whichever comes first, then the TV
 never does it again for that install. `home.default` and `took_over` say which app answers Home now (`none`: ours; `wizard`,
 `launcherx`, `stock`, `operator`, `other`, `no_default`); packages outside our lists are only `unlisted`/`other`.
 

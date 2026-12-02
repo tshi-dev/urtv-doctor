@@ -106,6 +106,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         keysInAuto = i.getBooleanExtra("keys", false);
         sendExtra = i.hasExtra("send") ? i.getBooleanExtra("send", false) : null;
         // a debug build's test of the check after a restart (the emulator CI): armed without a report, looks only logged
+        if (BuildConfig.DEBUG && i.getBooleanExtra("after_leftover", false)) Config.afterLeftover1009(this);
         if (BuildConfig.DEBUG && i.getStringExtra("after_test") != null) Config.armAfterTest(this, i.getStringExtra("after_test"), i.getBooleanExtra("after_job_only", false));
         if (auto) wakeScreen();
     }
@@ -619,7 +620,11 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         if (!installed) Config.baseCode(this, code);
         else if (rep.get("previous_code") != null) Config.baseCode(this, null);
         Map<String, Object> consent = Json.obj(rep.get("consent"));
-        if (installed && runner.r.installed("sa.urtv.home") && Boolean.TRUE.equals(consent.get("after_restart"))) Config.armAfter(this, code);
+        boolean home = runner.r.installed("sa.urtv.home");
+        Object after = consent.get("after_restart");
+        // the effective toggle at send time, whatever build wrote it; every outcome logged (1010c: the tester's TCL saw nothing)
+        if (installed && home && Boolean.TRUE.equals(after)) Config.armAfter(this, code);
+        else Config.log("after not armed: urtv " + installed + " home " + home + " after_restart " + after + " toggle " + Config.afterConsent(this));
     }
 
     /** «تم» or Back on the result: the consent question once, else done */

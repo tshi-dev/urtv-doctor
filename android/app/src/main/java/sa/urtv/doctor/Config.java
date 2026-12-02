@@ -72,7 +72,14 @@ final class Config {
 
     static void afterConsent(Context c, boolean on) {
         sp(c).edit().putBoolean("after", on).apply();
-        if (!on) afterOff(c);
+        if (!on) afterDisarm(c);
+    }
+
+    /** the person turned it off: nothing more runs, and nothing is marked used (turned on again, the next report arms it) */
+    static void afterDisarm(Context c) {
+        sp(c).edit().putBoolean("fu_armed", false).remove("fu_look1").remove("fu_look2").commit();
+        AfterJob.cancel(c);
+        log("after disarmed (turned off)");
     }
 
     // ------------------------------------------------------------ before and after UrTV (Doctor 1010)
@@ -112,14 +119,30 @@ final class Config {
         }
     }
 
+    static boolean tcl() {
+        String m = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+        return m.contains("tcl");
+    }
+
     /** the wall time this boot began */
     static long bootWall() { return System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime(); }
 
     /** armed once per install, after a report with UrTV was sent with the person's yes; never again once used */
     static void armAfter(Context c, String code) {
         sa.urtv.doctor.core.After.State s = afterState(c);
-        if (s.armed || s.used || code == null) return;
-        SharedPreferences.Editor e = sp(c).edit().putBoolean("fu_armed", true)
+        if (code == null) {
+            log("after not armed: no code");
+            return;
+        }
+        String d = sa.urtv.doctor.core.After.armDecision(s, System.currentTimeMillis());
+        log("after arm " + d + " (was armed " + s.armed + " used " + s.used + " taken " + s.taken + " sent " + s.sent + ")");
+        if ("done".equals(d)) return;
+        if ("keep".equals(d)) {
+            AfterJob.schedule(c, 0);
+            return;
+        }
+        SharedPreferences.Editor e = sp(c).edit().putBoolean("fu_armed", true).putBoolean("fu_used", false)
+            .remove("fu_look1").remove("fu_look2").remove("fu_look1_elapsed")
             .putLong("fu_until", System.currentTimeMillis() + sa.urtv.doctor.core.After.DAYS_MS)
             .putString("fu_code", code).putInt("fu_taken", 0).putInt("fu_sent", 0)
             .putLong("fu_arm_elapsed", android.os.SystemClock.elapsedRealtime()).putLong("fu_arm_boot_wall", bootWall());
@@ -130,6 +153,10 @@ final class Config {
         log("after armed " + code + " boot_count " + count);
         // 1010b: a persisted job from now on, so a restart finds it even when the boot broadcast never reaches us (TCL)
         AfterJob.schedule(c, pollMs(c));
+        // 1010c: TCL's boot manager (TclAppBoot) holds back our receiver and provider without its auto-start op; there is no
+        // settings screen we know an intent for, so nothing is shown: the persisted job is the way on TCL (and UrTV's setup can
+        // allow the op over ADB: optimize/autostart.sh)
+        if (tcl()) log("after: a TCL (auto-start control): the persisted job is the way in");
     }
 
     /** the job's poll and the second look's delay; a debug test run (adb, the emulator CI) makes both short */
@@ -139,9 +166,18 @@ final class Config {
 
     /** a debug build's test arming: no report is sent and the looks are only logged («after dry»), never posted */
     static void armAfterTest(Context c, String code, boolean jobOnly) {
-        sp(c).edit().remove("fu_armed").remove("fu_used").putBoolean("fu_dry", true).putBoolean("fu_job_only", jobOnly)
+        sp(c).edit().putBoolean("fu_dry", true).putBoolean("fu_job_only", jobOnly)
             .putLong("fu_test_poll", 20_000).putLong("fu_test_second", 60_000).commit();
         armAfter(c, code);
+    }
+
+    /** a debug build's copy of what 1009 left on the tester's TCL: armed with an older code, no look, no job, no 1010b fields */
+    static void afterLeftover1009(Context c) {
+        sp(c).edit().putBoolean("after", true).putBoolean("fu_armed", true).putString("fu_code", "D-0000-1009").putInt("fu_taken", 0)
+            .putInt("fu_sent", 0).putLong("fu_until", System.currentTimeMillis() + sa.urtv.doctor.core.After.DAYS_MS)
+            .remove("fu_arm_count").remove("fu_arm_elapsed").remove("fu_arm_boot_wall").commit();
+        AfterJob.cancel(c);
+        log("after leftover 1009 written");
     }
 
     /** a look taken (n 1 or 2): kept until it is sent */

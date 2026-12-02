@@ -111,8 +111,13 @@ if (bad.length) { console.error("key test: " + bad.join(", ")); process.exit(1);
 # back): a debug test arming (no report sent, looks only logged), the job listed, a reboot, the job listed again, both looks
 if [ "$SDK" -ge 24 ]; then
   adb logcat -c
+  # 1010c: first what 1009 left on the tester's TCL (armed, no look, no job): the next arming must arm again and schedule the job
+  adb shell am start -n sa.urtv.doctor/.MainActivity --ez after_leftover true
+  wait_for "after leftover 1009 written" 30 || { log "after: no leftover"; exit 1; }
   adb shell am start -n sa.urtv.doctor/.MainActivity --es after_test D-TEST-0000 --ez after_job_only true
-  wait_for "after armed" 30 || { log "after: not armed"; exit 1; }
+  wait_for "after arm arm (was armed true" 30 || { log "after: the leftover was not armed again"; exit 1; }
+  wait_for "after armed D-TEST-0000" 30 || { log "after: not armed"; exit 1; }
+  wait_for "after job scheduled in .* ok" 30 || { log "after: no job scheduled at arming"; exit 1; }
   sleep 2
   adb shell content call --uri content://sa.urtv.doctor.after --method after_boot >/dev/null 2>&1 || true
   adb shell am broadcast -n sa.urtv.doctor/.AfterBoot -a sa.urtv.doctor.AFTER_BOOT >/dev/null 2>&1 || true

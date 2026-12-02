@@ -68,6 +68,20 @@ public final class After {
         return unsent ? pollMs : -1;
     }
 
+    /**
+     * 1010c: what a report sent with the after-restart consent on does to the state, whatever an earlier build left there:
+     * «arm» (a fresh arming with this report's code: nothing armed, or armed with no look taken yet, as 1009 left it on the
+     * tester's TCL where the boot broadcast never came, or turned off and on, or three days over with nothing sent), «keep» (a
+     * look is taken and its pair is still due: the job is scheduled again) or «done» (a look of an earlier arming reached the
+     * server and that arming is over: never again for this install)
+     */
+    public static String armDecision(State s, long now) {
+        boolean finished = s.used || over(s, now);
+        if (s.sent > 0 && finished) return "done";
+        if (s.armed && !finished && s.taken > 0) return "keep";
+        return "arm";
+    }
+
     /** whether a start of the TV should take a look: armed, not used up, in time */
     public static boolean lookAtBoot(State s, long now) {
         return s.armed && !s.used && s.taken < MAX_LOOKS && now <= s.until;

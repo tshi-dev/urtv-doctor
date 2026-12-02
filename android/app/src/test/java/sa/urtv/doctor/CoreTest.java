@@ -387,4 +387,35 @@ public class CoreTest {
             h1("sa.urtv.home", "sa.urtv.home", "ours"), m(), null, "job");
         assertEquals("job", f.get("via"));
     }
+    /**
+     * 1010c: the toggle persisted ON by an earlier build, then a send: armed (and the job scheduled), whatever 1009 left behind.
+     * The tester's TCL: 1009 armed, the boot broadcast never came, so 1010 found «armed» and skipped silently.
+     */
+    @Test
+    public void armingAfterAnEarlierBuild() {
+        long now = 1_000_000;
+        sa.urtv.doctor.core.After.State s = new sa.urtv.doctor.core.After.State();
+        assertEquals("nothing there: arm", "arm", sa.urtv.doctor.core.After.armDecision(s, now));
+        s.armed = true;   // what 1009 left: armed, no look, no 1010b fields
+        s.until = now + sa.urtv.doctor.core.After.DAYS_MS;
+        assertEquals("armed with no look: arm again with this report", "arm", sa.urtv.doctor.core.After.armDecision(s, now));
+        s.armed = false;
+        s.used = true;   // turned off and on in 1009 (used was set then), nothing ever sent
+        assertEquals("used with nothing sent: arm", "arm", sa.urtv.doctor.core.After.armDecision(s, now));
+        s.used = false;
+        s.armed = true;
+        s.until = now - 1;   // three days over with nothing sent
+        assertEquals("over, nothing sent: arm", "arm", sa.urtv.doctor.core.After.armDecision(s, now));
+        s.until = now + 1000;
+        s.taken = 1;   // look 1 taken, look 2 due
+        assertEquals("a look waiting for its pair: keep, the job scheduled again", "keep", sa.urtv.doctor.core.After.armDecision(s, now));
+        s.taken = 2;
+        s.sent = 2;
+        s.used = true;
+        s.armed = false;
+        assertEquals("both sent: never again", "done", sa.urtv.doctor.core.After.armDecision(s, now));
+        s.sent = 1;
+        s.until = now - 1;
+        assertEquals("one sent and over: never again", "done", sa.urtv.doctor.core.After.armDecision(s, now));
+    }
 }
