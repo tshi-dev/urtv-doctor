@@ -1,8 +1,30 @@
 # The endpoint protocol
 
-One Apps Script web app (`server/src`). Every request is a `POST` of JSON text (`Content-Type: text/plain`, to avoid a CORS
+**Two servers, one protocol.** From Doctor 1.0.0's next build on, the app and the phone page (`docs/share`) send to our own service,
+`https://c.urtv.tv/d` (`Config.SERVICE`; the worker urtv-counts, whose rules are generated from `server/src` and `contract/`, so both
+servers read one source). Doctor builds up to 1010 keep sending to the Apps Script web app until they are updated; it stays up for them.
+What our own service does differently:
+
+- **Kept:** readable lines made from the report's allowed values, never the report itself. The install's random id is not kept, only a
+  one-way sum of it, to know the same TV again; nor the signer, the hash or the time. The city only with its own yes. 180 days, then all
+  of it goes. Every line passes the scrub for addresses and numbers as well.
+- **No analysis:** no model reads a report. `op=report` always answers `"analyse": false`, with the tips and fixes of the server rules;
+  `op=analyse` and `op=analysis` answer `{"ok": true, "status": "later"}`.
+- **Limits:** 3 reports a minute from one address (10 for the other ops; the address is not kept), 200 new reports a day. No
+  `MIN_DOCTOR_BUILD`, no `DOCTOR_CERT`, no per-install count, and refusals are not counted.
+- **Answers:** a refusal by rule is HTTP 200 with `{"ok": false, "error": "<reason>"}` and is final. What may work later is 429
+  (`rate`) or 503 (`server`). From a browser only `https://urtv.tv` and `https://tshi-dev.github.io` are let in. No redirect.
+- **Folding:** the same install and signature within 7 days are one row, until a look after a restart has joined it.
+- **Looks** (`op=after`) find a report by code and install on the server it was sent to. A TV updated between its report and its restart
+  asks the new server about a report of the old one, hears `unknown_report` and stops: those two looks are lost, nothing else.
+
+The rest of this page describes the messages, the same for both, and the Apps Script side.
+
+## The Apps Script web app
+
+One web app (`server/src`). Every request is a `POST` of JSON text (`Content-Type: text/plain`, to avoid a CORS
 preflight); the answer is JSON. Apps Script answers through one redirect to `script.googleusercontent.com`, which the app follows
-with a `GET` (`Net.postJson`). `GET` alone answers `{"ok":true,"service":"urtv-doctor"}`.
+with a `GET` (builds up to 1010). `GET` alone answers `{"ok":true,"service":"urtv-doctor"}`.
 
 ## op=report
 

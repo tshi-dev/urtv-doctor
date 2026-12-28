@@ -33,13 +33,16 @@
 
 ## التحليل
 
-يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه: **Anthropic** (نموذج Claude). اللي يوصله هو نوع التلفزيون ونتائج الفحص بالأرقام بس، بدون
+النسخ الجديدة ترسل لخدمتنا، وما يقرأ التقرير أي ذكاء اصطناعي: الحلول من قائمة كتبناها نحن.
+
+النسخ القديمة (رقم البناء ١٠١٠ وقبله) لين تتحدّث: يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه: **Anthropic** (نموذج Claude). اللي يوصله هو نوع التلفزيون ونتائج الفحص بالأرقام بس، بدون
 الرقم العشوائي وبدون الوقت والمدينة. التحليل يختار من قائمة أسباب وحلول كتبناها نحن، وما يظهر لك أي كلام منه. وأحيانًا يطلب من التلفزيون
 قراءة إضافية من قائمة ثابتة داخل التطبيق (مثل: نسخة تطبيق معيّن من قائمتنا، أو إعداد معيّن من قائمتنا)؛ كلها قراءة بس.
 
 ## وين تنحفظ
 
-في جدول خاص فينا على Google، ونسخة منه في مستودع خاص على GitHub، عشان نصلّح المشاكل لكل نوع تلفزيون. ما نبيعها ولا نشاركها.
+في خدمتنا الصغيرة على c.urtv.tv، عشان نصلّح المشاكل لكل نوع تلفزيون، وتنمسح بعد ١٨٠ يوم. الرقم العشوائي نفسه ما نحفظه، نحفظ بصمة منه
+بس. ما نبيعها ولا نشاركها. تقارير النسخ القديمة (١٠١٠ وقبله) تنحفظ في جدول خاص فينا على Google.
 
 ## تغيّر رأيك
 
@@ -69,11 +72,13 @@ reads.
 **Never sent.** The Wi-Fi name, any IP or MAC address, the serial number, device or advertising ids, accounts or email, location, time
 zone, apps outside our lists, the USB drive's name or files, anything typed. The report has no free text at all.
 
-**The analysis.** The report is analysed automatically by a service provider we use: **Anthropic** (the Claude model). It receives the
+**The analysis.** Newer builds send to our own service, and no AI reads the report: the tips come from a list we wrote. Older builds (1010
+and before), until they are updated: the report is analysed automatically by a service provider we use: **Anthropic** (the Claude model). It receives the
 TV's type and the check results only, without the random id, the time or the city. It picks from causes and tips we wrote; none of its
 words are shown to you. It may ask the TV for a few more readings from a fixed list built into the app (for example a listed app's
 version or a listed setting); every one of them only reads.
 
-**Where it is kept.** In our private Google spreadsheet and a private GitHub repository, to fix problems per TV model. Not sold or shared.
+**Where it is kept.** In our own small service at c.urtv.tv, to fix problems per TV model, for 180 days. The random id itself is not
+kept, only a one-way sum of it. Not sold or shared. Reports of older builds (1010 and before) are kept in our private Google spreadsheet.
 
 **Changing your mind.** On the start screen: «إرسال التقرير: مشغّل/مطفي». Uninstalling removes the random id.

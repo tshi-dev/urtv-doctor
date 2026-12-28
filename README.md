@@ -11,7 +11,7 @@ default in its decisions list is what this repository builds.
 
 - **Start**: what it checks, whether UrTV is installed, «ابدأ الفحص», «فحص سريع (٣٠ ثانية)», the send setting, privacy.
 - **The automatic checks** (about a minute), then **the key test** (each key, then «يمين ثم يسار» 15 times), skippable.
-- **Consent**, once: what goes, what never goes, and «يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه». Where UrTV is installed, one
+- **Consent**, once: what goes, what never goes, and that it reaches our own service and is gone after six months. Where UrTV is installed, one
   more line, on by default: «ونشيك مرتين بعد أول إعادة تشغيل» (the check after a restart, below).
 - **Sent**: «وصل التقرير، شكرًا» and a big, readable **«رمز التقرير»** (`D-XXXX-XXXX`) to quote.
 - **Results**: one status per problem class («تمام», «فيه مشكلة ووصلنا تقريرك», «انحلّت في الإصدار X، حدّث»), problems first, and
@@ -65,7 +65,7 @@ screen. The final verdict is a `known.json` cause id or `unknown`; the person on
 |---|---|
 | `android/` | the app: plain Java, no library. `core/` and `probe/` have no Android in them and are tested on the JVM |
 | `contract/` | shared by the app and the server: the report schema, allow-lists, tips, probes, known causes, classes, fixtures |
-| `server/` | the Apps Script endpoint (`src/*.gs`) and its Node tests with a mock of the Messages API |
+| `server/` | the Apps Script endpoint of the builds up to 1010 (`src/*.gs`; our own service takes its rules from here) and its Node tests with a mock of the Messages API |
 | `docs/` | [PRIVACY](docs/PRIVACY.md), [SETUP](docs/SETUP.md) for the owner, [PROTOCOL](docs/PROTOCOL.md), the phone share page |
 | `tools/` | generators (`gen_java.py`, `gen_server.py`), `weekly_input.py`, `endpoint_check.js` (the deployed endpoint's check, run by `endpoint-check.yml`), the emulator driver, `jvm_test.sh` |
 | `.github/workflows/` | `ci` (every push), `emulator` (TV images 21, 26, 29, 34, key test over adb), `release` (tags) |

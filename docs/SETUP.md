@@ -2,7 +2,16 @@
 
 Nothing here needs a key in the repository or in the app. The only secret is the Anthropic API key, kept as a Script Property.
 
-## 1. The endpoint: one file added to the existing Apps Script project
+## 0. Where reports go now
+
+New builds and the phone page send to `https://c.urtv.tv/d` (the worker urtv-counts; docs/PROTOCOL.md). Nothing has to be set for it. After a
+change in `contract/` or `server/src/{canon,rules,validate}.gs`: `python3 tools/gen_server.py` here, then
+`node tools/build_doctor.mjs <this folder>` in urtv-counts, and put that worker online.
+
+Sections 1 and 2 are the Apps Script web app of the builds up to 1010. Keep it, and the `endpoint` field of `release/doctor.json`, until nobody
+uses those builds any more.
+
+## 1. The older endpoint: one file added to the existing Apps Script project
 
 The doctor uses **the same Apps Script project** as the setup reports: the one bound to the form's responses sheet, which already holds
 `sync.gs` (urtv-reports, docs/REPORTS-SYNC.md). It already has the only two scopes the doctor needs (this spreadsheet, outside
@@ -19,10 +28,7 @@ The clicks, in the responses sheet:
 3. **Deploy → New deployment → ⚙ Select type: Web app**. Execute as: **Me**. Who has access: **Anyone**. **Deploy**. Copy the web
    app URL (`https://script.google.com/macros/s/…/exec`). If Google asks to authorise, it lists the same two permissions the
    project already has.
-4. Give the URL to the app, one of:
-   - the GitHub Actions variable `DOCTOR_ENDPOINT` of this repository (Settings → Secrets and variables → Actions → Variables): built
-     into the next APK; or
-   - the optional field `endpoint` of `release/doctor.json` on the `data` branch of `tshi-dev/urtv-data` (the same flag file UrTV's offer reads, written by its `tools/publish.py`): read by the app at run time; missing means no sending.
+4. Give the URL to the older builds: the optional field `endpoint` of `release/doctor.json` on the `data` branch of `tshi-dev/urtv-data` (the same flag file UrTV's offer reads, written by its `tools/publish.py`): read by those builds at run time; missing means no sending.
    The URL is not a secret.
 
 That is all for the first beta. The analysis stays off (rules only) until you add `ANTHROPIC_API_KEY` (section 2).
@@ -83,9 +89,9 @@ untouched. Register a Downloader code for `…/releases/download/doctor-latest/u
 ## 5. GitHub Pages (the phone fallback)
 
 Settings → Pages → Deploy from a branch → `main`, folder `/docs`. The QR on the TV then opens `…/urtv-doctor/share/`, which reads the
-report from the link's fragment (never sent to Pages) and posts it to the endpoint when the person presses «أرسل».
+report from the link's fragment (never sent to Pages) and posts it to c.urtv.tv/d when the person presses «أرسل».
 
 ## 6. urtv-data files (optional)
 
-On the `data` branch of `tshi-dev/urtv-data`: `speed-512k.bin` (512 KB of random bytes, decision 12), the `endpoint` field of `release/doctor.json`,
+On the `data` branch of `tshi-dev/urtv-data`: `speed-512k.bin` (512 KB of random bytes, decision 12), the `endpoint` field of `release/doctor.json` (builds up to 1010),
 and `doctor/known-fixes.json` (later).
