@@ -66,7 +66,7 @@ final class AfterCheck {
         After.State s = Config.afterState(c);
         if (!s.armed || s.used) return false;
         boolean dry = Config.sp(c).getBoolean("fu_dry", false);
-        Sender sender = new Sender(c);
+        Sender sender = new Sender();
         boolean left = false;
         for (int n = 1; n <= s.taken; n++) {
             if (n <= s.sent) continue;

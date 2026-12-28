@@ -17,11 +17,8 @@ final class Config {
     /** the owner's decision 7: the tip wifi_rejoin may be shown for wizard_owns_home, with its guard in the words */
     static final boolean WIFI_REJOIN_APPROVED = true;
 
-    /**
-     * the report endpoint (the Apps Script web app): set at build time (DOCTOR_ENDPOINT), else the optional "endpoint" field of
-     * urtv-data's release/doctor.json (the same flag file UrTV's offer reads; written by its tools/publish.py); missing: no sending
-     */
-    static final String ENDPOINT_FILE = "https://raw.githubusercontent.com/tshi-dev/urtv-data/data/release/doctor.json";
+    /** where a report goes after the person's yes: our own service (docs/PROTOCOL.md), the same address as in docs/share/index.html */
+    static final String SERVICE = "https://c.urtv.tv/d";
     static final String KNOWN_FIXES_URL = "https://raw.githubusercontent.com/tshi-dev/urtv-data/data/doctor/known-fixes.json";
     static final String PRIVACY_URL = "https://github.com/tshi-dev/urtv-doctor/blob/main/docs/PRIVACY.md";
 

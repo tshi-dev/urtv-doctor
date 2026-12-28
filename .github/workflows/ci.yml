@@ -71,7 +71,6 @@ jobs:
         working-directory: android
         env:
           DOCTOR_BUILD: ${{ github.run_number }}
-          DOCTOR_ENDPOINT: ${{ vars.DOCTOR_ENDPOINT }}
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
       - name: size under 2 MB
         run: |

@@ -18,9 +18,8 @@ import javax.net.ssl.SSLException;
 import sa.urtv.doctor.probe.Probes;
 
 /**
- * The doctor's network: GET with a byte cap, HEAD of a listed host, and the report POST. No redirect is followed except the
- * Apps Script answer's own (script.google.com sends the reply from script.googleusercontent.com). Nothing personal is sent;
- * the TV's address is not read.
+ * The doctor's network: GET with a byte cap, HEAD of a listed host, and the report POST. No redirect is followed.
+ * Nothing personal is sent; the TV's address is not read.
  */
 final class Net {
     private Net() { }
@@ -121,14 +120,8 @@ final class Net {
         return m;
     }
 
-    /** POST a JSON text to the Apps Script endpoint and read its JSON answer (following its one redirect with GET) */
-    static Reply postJson(String endpoint, String json, int timeoutMs) {
-        Reply r = request("POST", endpoint, json.getBytes(StandardCharsets.UTF_8), timeoutMs, 64 * 1024, false);
-        for (int i = 0; i < 3 && r.status >= 300 && r.status < 400 && r.location != null; i++) {
-            String loc = r.location;
-            if (!loc.startsWith("https://script.google.com/") && !loc.startsWith("https://script.googleusercontent.com/")) break;
-            r = request("GET", loc, null, timeoutMs, 64 * 1024, false);
-        }
-        return r;
+    /** POST a JSON text to our service and read its JSON answer; no redirect is followed */
+    static Reply postJson(String url, String json, int timeoutMs) {
+        return request("POST", url, json.getBytes(StandardCharsets.UTF_8), timeoutMs, 64 * 1024, false);
     }
 }

@@ -99,7 +99,6 @@ jobs:
         env:
           DOCTOR_BUILD: ${{ steps.ch.outputs.build }}
           DOCTOR_CHANNEL: ${{ steps.ch.outputs.channel }}
-          DOCTOR_ENDPOINT: ${{ vars.DOCTOR_ENDPOINT }}
           DOCTOR_PINNED_CERTS: ${{ vars.DOCTOR_PINNED_CERTS }}
           DOCTOR_KEYSTORE_FILE: ${{ steps.key.outputs.file || env.DOCTOR_KEYSTORE_FILE }}
           DOCTOR_KEYSTORE_PASS: ${{ secrets.DOCTOR_KEYSTORE_PASS || env.DOCTOR_KEYSTORE_PASS }}

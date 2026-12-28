@@ -20,8 +20,6 @@ android {
         targetSdk 34
         versionCode buildNumber
         versionName doctorVersion
-        // the report endpoint is public (an Apps Script web app URL), never a key; empty: read from urtv-data at run time
-        buildConfigField "String", "ENDPOINT", "\"" + env("DOCTOR_ENDPOINT") + "\""
         buildConfigField "String", "CHANNEL", "\"" + (env("DOCTOR_CHANNEL") ?: "doctor-beta") + "\""
         buildConfigField "String", "PINNED_CERTS", "\"" + env("DOCTOR_PINNED_CERTS") + "\""
     }

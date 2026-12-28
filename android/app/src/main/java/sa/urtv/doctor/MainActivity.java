@@ -212,7 +212,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
             "الفحص يقرأ بس: ما يغيّر إعداد، ولا يطفّي تطبيق، ولا يثبّت شي.",
             "يروح: نوع التلفزيون، نسخة نظامه، نسخ تطبيقاتنا، ونتيجة كل فحص بالأرقام.",
             "ما يروح أبد: اسم الواي فاي، العناوين، الرقم التسلسلي، حساباتك، موقعك، أو أي شي تكتبه.",
-            "يقرأ التقرير برنامج عند شركة نتعامل معها عشان نلقى السبب أسرع.",
+            "التقرير يوصل لخدمتنا، وينمسح بعد ستة شهور.",
             "إذا وافقت: بعد أول إعادة تشغيل نشوف مرتين أي شاشة رئيسية طلعت، ونرسلها بس.",
             "التفاصيل: github.com/tshi-dev/urtv-doctor",
         };
@@ -597,7 +597,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         }
         final Map<String, Object> rep = report;
         new Thread(() -> {
-            Map<String, Object> a = new Sender(this).report(rep);
+            Map<String, Object> a = new Sender().report(rep);
             h.post(() -> {
                 reply = a;
                 sendState = a != null ? "sent" : "failed";
@@ -638,8 +638,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         "يروح: نوع التلفزيون ونتيجة الفحص.",
         "ما يروح أبد: اسم الواي فاي، حساباتك،",
         "موقعك، أو أي شي تكتبه.",
-        "يقرأه برنامج عند شركة نتعامل معها",
-        "عشان نلقى السبب أسرع.",
+        "يوصل لخدمتنا، وينمسح بعد ستة شهور.",
     };
 
     /** Doctor 1010: the one extra line, on by default, shown only where UrTV is installed */
@@ -742,7 +741,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         if (wasSent) {
             final String install = (String) report.get("install"), hash = (String) report.get("hash");
             new Thread(() -> {
-                Map<String, Object> a = new Sender(this).analysisLater(install, hash);
+                Map<String, Object> a = new Sender().analysisLater(install, hash);
                 h.post(() -> {
                     if (a != null && "done".equals(a.get("status"))) {
                         analysis = a;
@@ -771,7 +770,7 @@ public class MainActivity extends Activity implements Runner.Host, AndroidDevice
         final Map<String, Object> rep = report;
         new Thread(() -> {
             AndroidDevice dev = new AndroidDevice(runner, this);
-            Map<String, Object> a = new Sender(this).analyse(rep, dev, round -> h.post(() -> {
+            Map<String, Object> a = new Sender().analyse(rep, dev, round -> h.post(() -> {
                 probeRound = round;
                 if ("results".equals(screen)) showResults();
             }), trail);
