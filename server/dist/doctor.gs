@@ -4906,11 +4906,11 @@ function check_(s, v, root, path, depth) {
   if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
     var props = s.properties || {};
     if (s.required) {
-      for (var r = 0; r < s.required.length; r++) if (!(s.required[r] in v)) return path + '.' + s.required[r] + ': required';
+      for (var r = 0; r < s.required.length; r++) if (!Object.prototype.hasOwnProperty.call(v, s.required[r])) return path + '.' + s.required[r] + ': required';
     }
     var keys = Object.keys(v);
     for (var k = 0; k < keys.length; k++) {
-      if (props[keys[k]] !== undefined) {
+      if (Object.prototype.hasOwnProperty.call(props, keys[k])) {   // never a name every object has, as «constructor» or «__proto__»
         var pe = check_(props[keys[k]], v[keys[k]], root, path + '.' + keys[k], depth + 1);
         if (pe) return pe;
       } else if (s.additionalProperties === false) return path + '.' + keys[k] + ': not allowed';
