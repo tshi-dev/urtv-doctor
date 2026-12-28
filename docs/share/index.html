@@ -58,6 +58,7 @@
     if (a && a.ok === true) {
       $('state').className = 'ok';
       $('state').textContent = 'وصل التقرير، شكرًا.';
+      $('send').hidden = true;
       return;
     }
     $('state').className = 'bad';
