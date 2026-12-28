@@ -19,7 +19,7 @@
 <body>
 <main>
   <h1>إرسال تقرير الفحص</h1>
-  <p>هذا تقرير «فحص تلفزيونك» من تلفزيونك. ما فيه اسم الشبكة ولا أي عنوان ولا حسابات. يُحلَّل التقرير آليًا لدى مزوّد خدمة نستخدمه.</p>
+  <p>هذا تقرير فحص تلفزيونك. ما فيه اسم الشبكة ولا أي عنوان ولا حسابات. يوصل لخدمتنا إذا ضغطت أرسل، وينمسح بعد ستة شهور.</p>
   <div class="code" id="code"></div>
   <p id="what"></p>
   <button id="send" hidden>أرسل</button>
@@ -28,7 +28,7 @@
 <script>
 (async function () {
   const $ = (id) => document.getElementById(id);
-  const ENDPOINT_FILE = 'https://raw.githubusercontent.com/tshi-dev/urtv-data/data/release/doctor.json';
+  const SERVICE = 'https://c.urtv.tv/d';   // our own (docs/PROTOCOL.md), the same address as in the app's Config.java
   const frag = location.hash.startsWith('#d.') ? location.hash.substring(3) : '';
   if (!frag) { $('state').textContent = 'الرابط ناقص. صوّر الرمز من التلفزيون مرة ثانية.'; return; }
   let report;
@@ -50,27 +50,21 @@
   $('send').onclick = async () => {
     $('send').disabled = true;
     $('state').textContent = 'نرسل…';
+    let a = null;   // no answer at all, or one that is not JSON: later
     try {
-      const ep = String(((await (await fetch(ENDPOINT_FILE, { cache: 'no-store' })).json()) || {}).endpoint || '');
-      if (!ep.startsWith('https://script.google.com/macros/s/')) throw new Error('endpoint');
-      const body = JSON.stringify({ op: 'report', report: report });
-      let ok = false;
-      try {
-        const a = await (await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body })).json();
-        ok = !!a.ok;
-        if (!ok) throw new Error(a.error || 'refused');
-      } catch (e) {
-        if (String(e.message).match(/^[a-z_]+$/)) throw e;
-        await fetch(ep, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
-        ok = true;
-      }
+      // text/plain: no question before it (a CORS preflight). The report's own code makes a second press the same report
+      a = await (await fetch(SERVICE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ op: 'report', report: report }) })).json();
+    } catch (e) { }
+    if (a && a.ok === true) {
       $('state').className = 'ok';
       $('state').textContent = 'وصل التقرير، شكرًا.';
-    } catch (e) {
-      $('state').className = 'bad';
-      $('state').textContent = 'ما وصل التقرير. جرّب بعد شوي.';
-      $('send').disabled = false;
+      return;
     }
+    $('state').className = 'bad';
+    // refused by rule (docs/PROTOCOL.md): the same link will never pass; else it may a little later
+    const never = a && a.error && a.error !== 'rate' && a.error !== 'server';
+    $('state').textContent = !never ? 'ما وصل التقرير. جرّب بعد شوي.' : a.error === 'time' ? 'هذا تقرير قديم. افحص التلفزيون من جديد وصوّر الرمز الجديد.' : 'ما قدرنا نقبل هذا التقرير. افحص التلفزيون من جديد وصوّر الرمز الجديد.';
+    $('send').disabled = !!never;
   };
 })();
 </script>
