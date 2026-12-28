@@ -3,6 +3,9 @@
 **Two servers, one protocol.** From Doctor 1.0.0's next build on, the app and the phone page (`docs/share`) send to our own service,
 `https://c.urtv.tv/d` (`Config.SERVICE`; the worker urtv-counts, whose rules are generated from `server/src` and `contract/`, so both
 servers read one source). Doctor builds up to 1010 keep sending to the Apps Script web app until they are updated; it stays up for them.
+The phone page is a door: it hands the link to `https://urtv.tv/report` with everything behind the `#`; if that does not answer within three
+seconds, its own small form stays and sends. It is made in the website's repository (`tools/door.mjs`), never by hand here.
+
 What our own service does differently:
 
 - **Kept:** readable lines made from the report's allowed values, never the report itself. The install's random id is not kept, only a
