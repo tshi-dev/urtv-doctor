@@ -20,7 +20,7 @@ default in its decisions list is what this repository builds.
 - **«تحليل»**: the overall answer, «نفحص أكثر…» while the investigation runs, then the tips.
 - **Without UrTV**: a card with how to install it (Downloader code `9378345`, three steps); the run is kept, and the first report
   sent after UrTV is installed carries its code (`previous_code`), so we see the same TV before and after.
-- **By phone**, when sending fails: a QR of the report for the share page, and «حاول مرة ثانية».
+- **By phone**, when sending fails: a QR that opens the report directly at `https://urtv.tv/report`, and «حاول مرة ثانية».
 
 Arabic first, plain Gulf words, numbers in Arabic-Indic digits, focus = scale + shadow, no pills, no «·». Nothing on screen says AI.
 
@@ -66,7 +66,7 @@ screen. The final verdict is a `known.json` cause id or `unknown`; the person on
 | `android/` | the app: plain Java, no library. `core/` and `probe/` have no Android in them and are tested on the JVM |
 | `contract/` | shared by the app and the server: the report schema, allow-lists, tips, probes, known causes, classes, fixtures |
 | `server/` | the Apps Script endpoint of the builds up to 1010 (`src/*.gs`; our own service takes its rules from here) and its Node tests with a mock of the Messages API |
-| `docs/` | [PRIVACY](docs/PRIVACY.md), [SETUP](docs/SETUP.md) for the owner, [PROTOCOL](docs/PROTOCOL.md), the phone share page |
+| `docs/` | [PRIVACY](docs/PRIVACY.md), [SETUP](docs/SETUP.md) for the owner, [PROTOCOL](docs/PROTOCOL.md), the phone page for older apps |
 | `tools/` | generators (`gen_java.py`, `gen_server.py`), `weekly_input.py`, `endpoint_check.js` (the deployed endpoint's check, run by `endpoint-check.yml`), the emulator driver, `jvm_test.sh` |
 | `.github/workflows/` | `ci` (every push), `emulator` (TV images 21, 26, 29, 34, key test over adb), `release` (tags) |
 

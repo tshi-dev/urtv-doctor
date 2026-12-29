@@ -81,15 +81,17 @@ is in this repository under its open licence (`licenses/`). CI fails if a Thmany
 
 ## 4. Releases
 
-- `doctor-beta`: push a tag `doctor-v1.0.0-beta.N`, or run the **release** workflow by hand with channel `doctor-beta`.
-- `doctor-latest`: a tag `doctor-v1.0.0`, or the workflow by hand with channel `doctor-latest`.
-Each publishes `urtv-doctor.apk` and `version.txt` (`1.0.0.<build>`) on that release tag, and fails above 2 MB. UrTV's `apk-*` tags are
+- `doctor-beta`: push a tag `doctor-v1.0.1-beta.N`, or run the **release** workflow by hand with channel `doctor-beta`.
+- `doctor-latest`: a tag `doctor-v1.0.1`, or the workflow by hand with channel `doctor-latest`.
+Each publishes `urtv-doctor.apk` and `version.txt` (`1.0.1.<build>`) on that release tag, and fails above 2 MB. UrTV's `apk-*` tags are
 untouched. Register a Downloader code for `…/releases/download/doctor-latest/urtv-doctor.apk` when you want one (decision 2).
 
-## 5. GitHub Pages (the phone fallback)
+## 5. Phone reports
 
-Settings → Pages → Deploy from a branch → `main`, folder `/docs`. The QR on the TV then opens `…/urtv-doctor/share/`, which reads the
-report from the link's fragment (never sent to Pages) and posts it to c.urtv.tv/d when the person presses «أرسل».
+New QR codes open `https://urtv.tv/report#d.…` directly. Keep GitHub Pages enabled for older apps.
+
+Settings → Pages → Deploy from a branch → `main`, folder `/docs`. Older QR codes open `…/urtv-doctor/share/`, which forwards the
+fragment to the new page and keeps a small form available if that page cannot open.
 
 ## 6. urtv-data files (optional)
 

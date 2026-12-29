@@ -3,6 +3,7 @@ package sa.urtv.doctor;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -15,6 +16,23 @@ import sa.urtv.doctor.core.Qr;
 
 /** the QR encoder against matrices made by the Python "qrcode" package (tools/make_qr_fixtures.py) */
 public class QrTest {
+    private static final String REPORT_PAGE = "https://urtv.tv/report#d.";
+
+    @Test
+    public void reportOpensDirectly() {
+        String source = TestFiles.read("android/app/src/main/java/sa/urtv/doctor/Share.java");
+        assertTrue(source.contains("static final String PAGE = \"" + REPORT_PAGE + "\";"));
+    }
+
+    @Test
+    public void longestReportLinkFits() {
+        StringBuilder link = new StringBuilder(REPORT_PAGE);
+        while (link.length() < 2900) link.append('A');
+        Qr qr = Qr.encode(link.toString().getBytes(StandardCharsets.UTF_8));
+        assertNotNull(qr);
+        assertEquals(40, qr.version);
+    }
+
     @Test
     public void matchesTheReference() {
         List<Object> cases = Json.arr(TestFiles.json("contract/fixtures/qr.json").get("cases"));

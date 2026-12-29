@@ -8,7 +8,7 @@ import qrcode
 import qrcode.util
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEXTS = [("hello", 0), ("https://tshi-dev.github.io/urtv-doctor/share/#d.abc", 3), ("x" * 150, 5),
+TEXTS = [("hello", 0), ("https://urtv.tv/report#d.abc", 3), ("x" * 150, 5),
          ("D-7K3Q-X9AB " * 30, 2), ("y" * 700, 6), ("z" * 1500, 1)]
 
 

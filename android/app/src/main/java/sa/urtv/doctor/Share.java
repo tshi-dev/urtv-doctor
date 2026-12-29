@@ -10,13 +10,13 @@ import java.util.zip.Deflater;
 import sa.urtv.doctor.core.Json;
 
 /**
- * The phone fallback (mockup 06): the report, deflated, after «#d.» on the share page (docs/share/index.html, GitHub Pages of
- * this repository). The fragment never reaches a server; the page's «أرسل» posts the same JSON to our endpoint.
+ * The phone fallback (mockup 06): the report, deflated, after «#d.» on urtv.tv/report.
+ * The fragment never reaches a server; the page's «أرسل» posts the same JSON to our endpoint.
  */
 final class Share {
     private Share() { }
 
-    static final String PAGE = "https://tshi-dev.github.io/urtv-doctor/share/#d.";
+    static final String PAGE = "https://urtv.tv/report#d.";
 
     /** the link, or null when the report is too big for one QR code (version 40, about 2.9 KB) */
     static String link(Map<String, Object> report) {
